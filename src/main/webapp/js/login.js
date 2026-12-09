@@ -27,11 +27,7 @@
         button.textContent = '登录';
 
         if (result.body.code === 'SUCCESS') {
-            if (result.body.data.role === 'admin') {
-                location.replace('admin.html');
-            } else {
-                location.replace('activities.html');
-            }
+            location.replace(homeFor(result.body.data.role));
             return;
         }
         show(result.body.message || '登录失败 请重试');

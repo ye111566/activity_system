@@ -22,21 +22,41 @@ public abstract class ApiServlet extends HttpServlet {
         return user;
     }
 
+    protected User studentUser(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        return requireRole(request, response, "student");
+    }
+
+    protected User teacherUser(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        return requireRole(request, response, "teacher");
+    }
+
     protected User adminUser(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
+        return requireRole(request, response, "admin");
+    }
+
+    protected User requireRole(HttpServletRequest request, HttpServletResponse response,
+                               String role) throws IOException {
         User user = loginUser(request, response);
         if (user == null) {
             return null;
         }
-        if (!user.isAdmin()) {
-            Json.write(response, 403, Json.fail("FORBIDDEN", "只有管理员可以操作"));
+        if (!role.equals(user.role)) {
+            Json.write(response, 403, Json.fail("FORBIDDEN", "没有权限"));
             return null;
         }
         return user;
     }
 
     protected void fail(HttpServletResponse response, ServiceException e) throws IOException {
-        int status = "INVALID_CREDENTIALS".equals(e.getCode()) ? 401 : 400;
+        int status = 400;
+        if ("INVALID_CREDENTIALS".equals(e.getCode())) {
+            status = 401;
+        } else if ("FORBIDDEN".equals(e.getCode())) {
+            status = 403;
+        }
         Json.write(response, status, Json.fail(e.getCode(), e.getMessage()));
     }
 

@@ -21,7 +21,7 @@ public class SignupServlet extends ApiServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        User user = loginUser(request, response);
+        User user = studentUser(request, response);
         if (user == null) {
             return;
         }
@@ -37,12 +37,8 @@ public class SignupServlet extends ApiServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
         request.setCharacterEncoding("UTF-8");
-        User user = loginUser(request, response);
+        User user = studentUser(request, response);
         if (user == null) {
-            return;
-        }
-        if (user.isAdmin()) {
-            Json.write(response, 403, Json.fail("FORBIDDEN", "管理员不能报名活动"));
             return;
         }
         int activityId = Params.getInt(request, "activityId");

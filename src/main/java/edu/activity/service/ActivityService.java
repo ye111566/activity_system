@@ -1,49 +1,71 @@
 package edu.activity.service;
 
 import edu.activity.dao.ActivityDao;
+import edu.activity.dao.CheckinSessionDao;
 import edu.activity.dao.SignupDao;
 import edu.activity.model.Activity;
+import edu.activity.model.CheckinSession;
 import edu.activity.model.Signup;
-import edu.activity.model.Stat;
 import edu.activity.model.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
 
 public class ActivityService {
 
     private final ActivityDao activityDao = new ActivityDao();
     private final SignupDao signupDao = new SignupDao();
-    private final Random random = new Random();
+    private final CheckinSessionDao sessionDao = new CheckinSessionDao();
 
-    public List<Activity> list(String keyword, String status, User me) {
-        List<Activity> list = activityDao.findAll(keyword, status);
+    public List<Activity> listForStudent(String keyword, User me) {
+        List<Activity> list = activityDao.findAll(keyword);
+        LocalDateTime now = LocalDateTime.now();
         for (Activity a : list) {
-            fill(a, me);
+            fillCommon(a, now);
+            fillStudent(a, me, now);
         }
         return list;
     }
 
-    public Activity detail(int id, User me) {
+    public Activity detailForStudent(int id, User me) {
         Activity a = activityDao.findById(id);
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        fill(a, me);
+        LocalDateTime now = LocalDateTime.now();
+        fillCommon(a, now);
+        fillStudent(a, me, now);
         return a;
     }
 
+    public List<Activity> listForTeacher(String username) {
+        List<Activity> list = activityDao.findByTeacher(username);
+        LocalDateTime now = LocalDateTime.now();
+        for (Activity a : list) {
+            fillCommon(a, now);
+        }
+        return list;
+    }
+
+    public List<Activity> listForAdmin() {
+        List<Activity> list = activityDao.findAll("");
+        LocalDateTime now = LocalDateTime.now();
+        for (Activity a : list) {
+            fillCommon(a, now);
+        }
+        return list;
+    }
+
     //新增或修改活动,id大于0就是修改
-    public void save(User admin, Activity a) {
+    public void save(User teacher, Activity a) {
         check(a);
         if (a.id > 0) {
             Activity old = activityDao.findById(a.id);
             if (old == null) {
                 throw new ServiceException("NOT_FOUND", "活动不存在");
             }
-            if (old.cancelled()) {
-                throw new ServiceException("CANCELLED", "已取消的活动不能修改");
+            if (!old.createBy.equals(teacher.username)) {
+                throw new ServiceException("FORBIDDEN", "只能修改自己发布的活动");
             }
             int signed = signupDao.countSigned(a.id);
             if (a.capacity < signed) {
@@ -51,26 +73,28 @@ public class ActivityService {
             }
             activityDao.update(a);
         } else {
-            a.status = "published";
-            a.createBy = admin.username;
+            a.createBy = teacher.username;
             a.createTime = LocalDateTime.now();
             activityDao.insert(a);
         }
     }
 
-    public void cancel(int id) {
+    public void delete(User teacher, int id) {
         Activity a = activityDao.findById(id);
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        if (a.cancelled()) {
-            throw new ServiceException("CANCELLED", "活动已经取消过了");
+        if (!a.createBy.equals(teacher.username)) {
+            throw new ServiceException("FORBIDDEN", "只能删除自己发布的活动");
         }
-        activityDao.cancel(id);
+        activityDao.delete(id);
     }
 
-    public List<Stat> stats() {
-        return signupDao.stats();
+    public void adminDelete(int id) {
+        if (activityDao.findById(id) == null) {
+            throw new ServiceException("NOT_FOUND", "活动不存在");
+        }
+        activityDao.delete(id);
     }
 
     private void check(Activity a) {
@@ -92,7 +116,7 @@ public class ActivityService {
         if (a.startTime == null || a.endTime == null || a.signStart == null || a.signEnd == null) {
             throw new ServiceException("INVALID_PARAMETER", "活动时间不能为空");
         }
-        if (!a.signStart.isBefore(a.signEnd) && !a.signStart.isEqual(a.signEnd)) {
+        if (a.signStart.isAfter(a.signEnd)) {
             throw new ServiceException("INVALID_PARAMETER", "报名开始时间不能晚于结束时间");
         }
         if (a.signEnd.isAfter(a.startTime)) {
@@ -101,29 +125,27 @@ public class ActivityService {
         if (!a.startTime.isBefore(a.endTime)) {
             throw new ServiceException("INVALID_PARAMETER", "活动结束时间必须晚于开始时间");
         }
-        if (a.signCode == null || a.signCode.isEmpty()) {
-            a.signCode = String.valueOf(100000 + random.nextInt(900000));
-        } else if (!a.signCode.matches("\\d{4,10}")) {
-            throw new ServiceException("INVALID_PARAMETER", "签到码只能是4到10位数字");
+    }
+
+    private void fillCommon(Activity a, LocalDateTime now) {
+        a.ended = now.isAfter(a.endTime);
+        CheckinSession session = sessionDao.findActive(a.id);
+        if (session != null) {
+            a.activeSessionId = session.id;
+            a.activeSessionEnd = session.endTime;
+            a.activeSessionCode = session.code;
+            a.checkinOpen = true;
         }
     }
 
-    private void fill(Activity a, User me) {
-        LocalDateTime now = LocalDateTime.now();
-        a.ended = now.isAfter(a.endTime);
-        a.signupOpen = !a.cancelled()
-                && !now.isBefore(a.signStart)
-                && !now.isAfter(a.signEnd)
+    private void fillStudent(Activity a, User me, LocalDateTime now) {
+        a.signupOpen = !now.isBefore(a.signStart) && !now.isAfter(a.signEnd)
                 && a.remaining() > 0;
-        a.checkinOpen = !a.cancelled()
-                && !now.isBefore(a.startTime.minusMinutes(30))
-                && !now.isAfter(a.endTime);
-        if (me != null) {
-            Signup signup = signupDao.find(a.id, me.username);
-            if (signup != null) {
-                a.myStatus = signup.status;
-                a.myCheckinTime = signup.checkinTime;
-            }
+        Signup signup = signupDao.find(a.id, me.username);
+        if (signup != null) {
+            a.myStatus = signup.status;
+            a.myCheckinStatus = signup.checkinStatus;
+            a.myCheckinTime = signup.checkinTime;
         }
     }
 }

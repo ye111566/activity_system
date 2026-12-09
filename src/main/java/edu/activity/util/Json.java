@@ -1,9 +1,9 @@
 package edu.activity.util;
 
-import edu.activity.model.User;
 import edu.activity.model.Activity;
+import edu.activity.model.CheckinSession;
 import edu.activity.model.Signup;
-import edu.activity.model.Stat;
+import edu.activity.model.User;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -43,7 +43,18 @@ public final class Json {
         return "{\"username\":" + str(user.username)
                 + ",\"realName\":" + str(user.realName)
                 + ",\"role\":" + str(user.role)
-                + ",\"phone\":" + str(user.phone) + "}";
+                + ",\"createTime\":" + str(time(user.createTime)) + "}";
+    }
+
+    public static String users(List<User> list) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(user(list.get(i)));
+        }
+        return sb.append(']').toString();
     }
 
     public static String activity(Activity a, boolean withCode) {
@@ -58,16 +69,21 @@ public final class Json {
         sb.append(",\"signEnd\":").append(str(time(a.signEnd)));
         sb.append(",\"capacity\":").append(a.capacity);
         sb.append(",\"signupCount\":").append(a.signupCount);
+        sb.append(",\"presentCount\":").append(a.presentCount);
         sb.append(",\"remaining\":").append(a.remaining());
         sb.append(",\"description\":").append(str(a.description));
-        sb.append(",\"status\":").append(str(a.status));
+        sb.append(",\"createBy\":").append(str(a.createBy));
+        sb.append(",\"teacherName\":").append(str(a.teacherName));
         sb.append(",\"signupOpen\":").append(a.signupOpen);
         sb.append(",\"checkinOpen\":").append(a.checkinOpen);
         sb.append(",\"ended\":").append(a.ended);
         sb.append(",\"myStatus\":").append(str(a.myStatus));
+        sb.append(",\"myCheckinStatus\":").append(str(a.myCheckinStatus));
         sb.append(",\"myCheckinTime\":").append(str(time(a.myCheckinTime)));
+        sb.append(",\"activeSessionId\":").append(a.activeSessionId == null ? "null" : a.activeSessionId);
+        sb.append(",\"activeSessionEnd\":").append(str(time(a.activeSessionEnd)));
         if (withCode) {
-            sb.append(",\"signCode\":").append(str(a.signCode));
+            sb.append(",\"signCode\":").append(str(a.activeSessionCode));
         }
         return sb.append('}').toString();
     }
@@ -98,31 +114,44 @@ public final class Json {
                     .append(",\"location\":").append(str(s.location))
                     .append(",\"startTime\":").append(str(time(s.startTime)))
                     .append(",\"endTime\":").append(str(time(s.endTime)))
-                    .append(",\"activityStatus\":").append(str(s.activityStatus))
                     .append(",\"username\":").append(str(s.username))
                     .append(",\"realName\":").append(str(s.realName))
                     .append(",\"signTime\":").append(str(time(s.signTime)))
                     .append(",\"status\":").append(str(s.status))
+                    .append(",\"checkinStatus\":").append(str(s.checkinStatus))
                     .append(",\"checkinTime\":").append(str(time(s.checkinTime)))
                     .append(",\"checkinType\":").append(str(s.checkinType))
+                    .append(",\"activeSessionId\":")
+                    .append(s.activeSessionId == null ? "null" : s.activeSessionId)
+                    .append(",\"activeSessionEnd\":").append(str(time(s.activeSessionEnd)))
                     .append('}');
         }
         return sb.append(']').toString();
     }
 
-    public static String stats(List<Stat> list) {
+    //老师发布签到以后返回口令
+    public static String session(CheckinSession s) {
+        return "{\"sessionId\":" + s.id
+                + ",\"activityId\":" + s.activityId
+                + ",\"activityTitle\":" + str(s.activityTitle)
+                + ",\"code\":" + str(s.code)
+                + ",\"startTime\":" + str(time(s.startTime))
+                + ",\"endTime\":" + str(time(s.endTime)) + "}";
+    }
+
+    //学生通知不带口令 不然就白送答案了
+    public static String alerts(List<CheckinSession> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) {
                 sb.append(',');
             }
-            Stat st = list.get(i);
+            CheckinSession s = list.get(i);
             sb.append('{')
-                    .append("\"activityId\":").append(st.activityId)
-                    .append(",\"title\":").append(str(st.title))
-                    .append(",\"capacity\":").append(st.capacity)
-                    .append(",\"signupCount\":").append(st.signupCount)
-                    .append(",\"checkinCount\":").append(st.checkinCount)
+                    .append("\"sessionId\":").append(s.id)
+                    .append(",\"activityId\":").append(s.activityId)
+                    .append(",\"activityTitle\":").append(str(s.activityTitle))
+                    .append(",\"endTime\":").append(str(time(s.endTime)))
                     .append('}');
         }
         return sb.append(']').toString();

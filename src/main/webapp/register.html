@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-body">
+<div class="login-box">
+    <div class="login-head">
+        <img src="favicon.svg" alt="">
+        <h1>注册账号</h1>
+    </div>
+    <p class="login-sub">用户名可以用学号或者工号 昵称注册后由管理员修改</p>
+
+    <form id="registerForm" novalidate>
+        <div class="field">
+            <label for="username">用户名</label>
+            <input id="username" type="text" maxlength="32"
+                   autocomplete="username" placeholder="3到32位字母数字下划线" autofocus>
+        </div>
+        <div class="field">
+            <label for="password">密码</label>
+            <input id="password" type="password" maxlength="32"
+                   autocomplete="new-password" placeholder="4到32位">
+        </div>
+        <div class="field">
+            <label for="role">账号类型</label>
+            <select id="role">
+                <option value="student">学生</option>
+                <option value="teacher">老师</option>
+            </select>
+        </div>
+        <p id="message" class="form-msg"></p>
+        <button id="registerBtn" class="btn primary block" type="submit">注册</button>
+    </form>
+
+    <p class="link-row">已经有账号 <a href="index.html">返回登录</a></p>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/register.js"></script>
+</body>
+</html>

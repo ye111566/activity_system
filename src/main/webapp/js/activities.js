@@ -5,12 +5,22 @@
     var all = [];
     var timer = null;
 
+    function mineText(a) {
+        if (a.myCheckinStatus === 'present') {
+            return '已经签到';
+        }
+        if (a.myCheckinStatus === 'absent') {
+            return '缺勤';
+        }
+        if (a.myStatus === 'signed') {
+            return a.checkinOpen ? '可以签到了' : '已经报名';
+        }
+        return '';
+    }
+
     function card(a) {
         var state = activityState(a);
-        var mine = '';
-        if (a.myStatus === 'signed') {
-            mine = '<span class="mine">' + (a.myCheckinTime ? '已经签到' : '已经报名') + '</span>';
-        }
+        var mine = mineText(a);
         return '<article class="card">' +
             '<div class="card-top">' +
             '<span class="tag">' + esc(a.category) + '</span>' +
@@ -19,10 +29,11 @@
             '<h3><a href="activity.html?id=' + a.id + '">' + esc(a.title) + '</a></h3>' +
             '<p class="meta">时间 ' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</p>' +
             '<p class="meta">地点 ' + esc(a.location) + '</p>' +
+            '<p class="meta">负责老师 ' + esc(a.teacherName || '-') + '</p>' +
             '<p class="desc">' + esc(a.description || '这个活动还没有写简介') + '</p>' +
             '<div class="card-foot">' +
             '<span>已报名 ' + a.signupCount + ' / ' + a.capacity + '</span>' +
-            mine +
+            (mine ? '<span class="mine">' + mine + '</span>' : '') +
             '</div>' +
             '</article>';
     }
@@ -51,7 +62,7 @@
     async function load() {
         var url = 'api/activities?keyword=' + encodeURIComponent(keywordInput.value.trim());
         var result = await apiGet(url);
-        if (result.status === 401) {
+        if (result.status === 401 || result.status === 403) {
             location.replace('index.html');
             return;
         }
@@ -63,7 +74,7 @@
         render();
     }
 
-    initPage().then(function (user) {
+    initPage('student').then(function (user) {
         if (user) {
             load();
         }

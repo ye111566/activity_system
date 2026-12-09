@@ -9,41 +9,34 @@
 
     function renderActions(a) {
         var box = document.getElementById('actions');
-        if (currentUser && currentUser.role === 'admin') {
-            box.innerHTML = '<a class="btn" href="admin.html">到后台管理活动</a>';
-            return;
-        }
-        if (a.status === 'cancelled') {
-            box.innerHTML = '<span class="badge cancel">活动已取消</span>';
-            return;
-        }
-
         var html = '';
-        if (a.myStatus === 'signed' && a.myCheckinTime) {
+
+        if (a.myCheckinStatus === 'present') {
             html += '<span class="badge open">已签到 ' + formatTime(a.myCheckinTime) + '</span>';
-        }
-        if (a.myStatus === 'signed' && !a.myCheckinTime && a.checkinOpen) {
-            html += '<div class="checkin-box">' +
-                '<input id="codeInput" type="text" maxlength="10" placeholder="输入签到码">' +
-                '<button id="checkinBtn" class="btn primary" type="button">签到</button>' +
-                '</div>';
-        }
-        if (a.myStatus === 'signed' && !a.myCheckinTime && parseTime(a.startTime) > new Date()) {
-            html += '<button id="cancelBtn" class="btn" type="button">取消报名</button>';
-        }
-        if (a.myStatus !== 'signed') {
-            if (a.signupOpen) {
-                html += '<button id="signupBtn" class="btn primary" type="button">立即报名</button>';
-            } else {
-                html += '<span class="' + statusClass(activityState(a)) + '">' +
-                    esc(activityState(a)) + '</span>';
+        } else {
+            if (a.myStatus === 'signed' && a.checkinOpen) {
+                html += '<div class="checkin-box">' +
+                    '<input id="codeInput" type="text" maxlength="4" inputmode="numeric" placeholder="4位签到口令">' +
+                    '<button id="checkinBtn" class="btn primary" type="button">签到</button>' +
+                    '</div>';
+            }
+            if (a.myStatus === 'signed' && parseTime(a.startTime) > new Date()) {
+                html += '<button id="cancelBtn" class="btn" type="button">取消报名</button>';
+            }
+            if (a.myStatus !== 'signed') {
+                if (a.signupOpen) {
+                    html += '<button id="signupBtn" class="btn primary" type="button">立即报名</button>';
+                } else {
+                    html += '<span class="' + statusClass(activityState(a)) + '">' +
+                        esc(activityState(a)) + '</span>';
+                }
             }
         }
         box.innerHTML = html;
-        bindActions(a);
+        bindActions();
     }
 
-    function bindActions(a) {
+    function bindActions() {
         var signupBtn = document.getElementById('signupBtn');
         if (signupBtn) {
             signupBtn.addEventListener('click', async function () {
@@ -79,8 +72,8 @@
         if (checkinBtn) {
             checkinBtn.addEventListener('click', async function () {
                 var code = document.getElementById('codeInput').value.trim();
-                if (!code) {
-                    toast('请输入签到码', true);
+                if (!/^\d{4}$/.test(code)) {
+                    toast('签到口令是4位数字', true);
                     return;
                 }
                 checkinBtn.disabled = true;
@@ -103,13 +96,14 @@
             '<div class="sub">' +
             '<span class="tag">' + esc(a.category) + '</span>' +
             '<span class="' + statusClass(state) + '">' + esc(state) + '</span>' +
-            (a.signupCount >= a.capacity ? '<span class="badge full">名额已满</span>' : '') +
+            '<span class="badge">负责老师 ' + esc(a.teacherName || '-') + '</span>' +
             '</div>' +
             '<dl class="info">' +
             '<dt>活动时间</dt><dd>' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</dd>' +
             '<dt>活动地点</dt><dd>' + esc(a.location) + '</dd>' +
             '<dt>报名时间</dt><dd>' + formatTime(a.signStart) + ' 到 ' + formatTime(a.signEnd) + '</dd>' +
             '<dt>报名人数</dt><dd>已报 ' + a.signupCount + ' 人 剩余 ' + a.remaining + ' 个名额</dd>' +
+            (a.checkinOpen ? '<dt>签到截止</dt><dd>' + formatTime(a.activeSessionEnd) + '</dd>' : '') +
             (a.myCheckinTime ? '<dt>签到时间</dt><dd>' + formatTime(a.myCheckinTime) + '</dd>' : '') +
             '</dl>' +
             '<p class="desc-title">活动简介</p>' +
@@ -121,7 +115,7 @@
 
     async function load() {
         var result = await apiGet('api/activities?id=' + id);
-        if (result.status === 401) {
+        if (result.status === 401 || result.status === 403) {
             location.replace('index.html');
             return;
         }
@@ -132,7 +126,7 @@
         render(result.body.data);
     }
 
-    initPage().then(function (user) {
+    initPage('student').then(function (user) {
         if (user) {
             load();
         }

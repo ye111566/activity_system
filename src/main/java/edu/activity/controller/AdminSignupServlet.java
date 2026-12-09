@@ -2,8 +2,8 @@ package edu.activity.controller;
 
 import edu.activity.model.Signup;
 import edu.activity.model.User;
+import edu.activity.service.CheckinService;
 import edu.activity.service.ServiceException;
-import edu.activity.service.SignupService;
 import edu.activity.util.Json;
 import edu.activity.util.Params;
 
@@ -16,7 +16,7 @@ import java.util.List;
 @WebServlet("/api/admin/signups")
 public class AdminSignupServlet extends ApiServlet {
 
-    private final SignupService signupService = new SignupService();
+    private final CheckinService checkinService = new CheckinService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -31,7 +31,7 @@ public class AdminSignupServlet extends ApiServlet {
             return;
         }
         try {
-            List<Signup> list = signupService.activitySignups(activityId);
+            List<Signup> list = checkinService.adminAttendees(activityId);
             Json.write(response, 200, Json.ok("查询成功", Json.signups(list)));
         } catch (ServiceException e) {
             fail(response, e);
@@ -55,8 +55,8 @@ public class AdminSignupServlet extends ApiServlet {
             return;
         }
         try {
-            signupService.adminCheckin(activityId, username);
-            Json.write(response, 200, Json.ok("签到成功"));
+            checkinService.adminSetStatus(activityId, username, Params.get(request, "status"));
+            Json.write(response, 200, Json.ok("签到状态已修改"));
         } catch (ServiceException e) {
             fail(response, e);
         } catch (Exception e) {

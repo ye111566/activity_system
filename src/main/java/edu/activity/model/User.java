@@ -8,10 +8,17 @@ public class User {
     public String password;
     public String realName;
     public String role;
-    public String phone;
     public LocalDateTime createTime;
 
     public boolean isAdmin() {
         return "admin".equals(role);
+    }
+
+    public boolean isTeacher() {
+        return "teacher".equals(role);
+    }
+
+    public boolean isStudent() {
+        return "student".equals(role);
     }
 }
