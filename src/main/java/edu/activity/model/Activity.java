@@ -10,9 +10,8 @@ public class Activity {
     public String location;
     public LocalDateTime startTime;
     public LocalDateTime endTime;
-    public LocalDateTime signStart;
-    public LocalDateTime signEnd;
     public int capacity;
+    public boolean needApply;
     public String description;
     public String createBy;
     public LocalDateTime createTime;
@@ -21,6 +20,7 @@ public class Activity {
     public String teacherName;
     public int signupCount;
     public int presentCount;
+    public String phase = "signup";
     public boolean signupOpen;
     public boolean checkinOpen;
     public boolean ended;
@@ -28,10 +28,17 @@ public class Activity {
     public String myCheckinStatus;
     public LocalDateTime myCheckinTime;
 
-    //当前正在进行的签到 没有就是null
+    //学生端当前正在进行的签到
     public Integer activeSessionId;
     public LocalDateTime activeSessionEnd;
     public String activeSessionCode;
+
+    //老师端最近一次发布的签到 活动结束也要能查看和改状态
+    public Integer latestSessionId;
+    public String latestSessionCode;
+    public LocalDateTime latestSessionStart;
+    public LocalDateTime latestSessionEnd;
+    public boolean latestSessionActive;
 
     public int remaining() {
         int left = capacity - signupCount;

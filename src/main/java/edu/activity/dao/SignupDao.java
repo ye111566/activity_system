@@ -27,32 +27,58 @@ public class SignupDao {
         }
     }
 
-    public void insert(int activityId, String userId, LocalDateTime signTime) {
+    public void insert(int activityId, String userId, LocalDateTime signTime, String status) {
         String sql = "INSERT INTO signups (activity_id, user_id, sign_time, status) "
-                + "VALUES (?, ?, ?, 'signed')";
+                + "VALUES (?, ?, ?, ?)";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, activityId);
             ps.setString(2, userId);
             ps.setObject(3, signTime);
+            ps.setString(4, status);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("报名失败", e);
         }
     }
 
-    //之前取消过就重新改回已报名 签到状态也清掉
-    public void reSignup(int id, LocalDateTime signTime) {
-        String sql = "UPDATE signups SET status = 'signed', sign_time = ?, "
+    //之前取消过就重新改回去 签到状态也清掉
+    public void reSignup(int id, LocalDateTime signTime, String status) {
+        String sql = "UPDATE signups SET status = ?, sign_time = ?, "
                 + "checkin_status = NULL, checkin_time = NULL, checkin_type = NULL "
                 + "WHERE signup_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, signTime);
-            ps.setInt(2, id);
+            ps.setString(1, status);
+            ps.setObject(2, signTime);
+            ps.setInt(3, id);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("报名失败", e);
+        }
+    }
+
+    public void updateStatus(int id, String status) {
+        String sql = "UPDATE signups SET status = ? WHERE signup_id = ?";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("修改报名状态失败", e);
+        }
+    }
+
+    public void delete(int activityId, String userId) {
+        String sql = "DELETE FROM signups WHERE activity_id = ? AND user_id = ?";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            ps.setString(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("删除报名记录失败", e);
         }
     }
 

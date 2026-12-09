@@ -98,6 +98,32 @@ public class UserDao {
         }
     }
 
+    //老师编辑名单时用 查还没报名或者还在申请中的学生
+    public List<User> listAddableStudents(int activityId) {
+        String sql = "SELECT u.user_id, u.real_name, u.role FROM users u "
+                + "WHERE u.role = 'student' AND NOT EXISTS ("
+                + "SELECT 1 FROM signups s WHERE s.activity_id = ? "
+                + "AND s.user_id = u.user_id AND s.status IN ('signed', 'pending')) "
+                + "ORDER BY u.user_id";
+        List<User> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    User user = new User();
+                    user.userId = rs.getString("user_id");
+                    user.realName = rs.getString("real_name");
+                    user.role = rs.getString("role");
+                    list.add(user);
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询学生列表失败", e);
+        }
+    }
+
     private User read(ResultSet rs) throws SQLException {
         User user = new User();
         user.userId = rs.getString("user_id");

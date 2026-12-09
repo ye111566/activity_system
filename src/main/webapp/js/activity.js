@@ -11,25 +11,48 @@
         var box = document.getElementById('actions');
         var html = '';
 
-        if (a.myCheckinStatus === 'present') {
-            html += '<span class="badge open">已签到 ' + formatTime(a.myCheckinTime) + '</span>';
-        } else {
-            if (a.myStatus === 'signed' && a.checkinOpen) {
-                html += '<div class="checkin-box">' +
-                    '<input id="codeInput" type="text" maxlength="4" inputmode="numeric" placeholder="4位签到口令">' +
-                    '<button id="checkinBtn" class="btn primary" type="button">签到</button>' +
-                    '</div>';
+        if (a.phase === 'signup') {
+            if (a.myStatus === 'pending') {
+                html += '<span class="badge open">申请审核中</span>';
+                html += '<button id="cancelBtn" class="btn" type="button">退出申请</button>';
+            } else if (a.myStatus === 'signed') {
+                html += '<span class="badge open">已报名</span>';
+                html += '<button id="cancelBtn" class="btn" type="button">退出活动</button>';
+            } else if (a.myStatus === 'rejected') {
+                html += '<span class="badge cancel">申请被拒绝</span>';
+            } else if (a.signupCount >= a.capacity) {
+                html += '<span class="badge full">名额已满</span>';
+            } else {
+                html += '<button id="signupBtn" class="btn primary" type="button">' +
+                    (a.needApply ? '申请加入' : '立即报名') + '</button>';
             }
-            if (a.myStatus === 'signed' && parseTime(a.startTime) > new Date()) {
-                html += '<button id="cancelBtn" class="btn" type="button">取消报名</button>';
-            }
-            if (a.myStatus !== 'signed') {
-                if (a.signupOpen) {
-                    html += '<button id="signupBtn" class="btn primary" type="button">立即报名</button>';
+        } else if (a.phase === 'ongoing') {
+            if (a.myStatus === 'signed') {
+                if (a.myCheckinStatus === 'present') {
+                    html += '<span class="badge open">已签到 ' + formatTime(a.myCheckinTime) + '</span>';
+                } else if (a.checkinOpen) {
+                    if (a.myCheckinStatus === 'absent') {
+                        html += '<span class="badge cancel">缺勤</span>';
+                    }
+                    html += '<div class="checkin-box">' +
+                        '<input id="codeInput" type="text" maxlength="4" inputmode="numeric" placeholder="4位签到口令">' +
+                        '<button id="checkinBtn" class="btn primary" type="button">签到</button>' +
+                        '</div>';
+                } else if (a.myCheckinStatus === 'absent') {
+                    html += '<span class="badge cancel">缺勤</span>';
                 } else {
-                    html += '<span class="' + statusClass(activityState(a)) + '">' +
-                        esc(activityState(a)) + '</span>';
+                    html += '<span class="badge">活动进行中 等待老师发布签到</span>';
                 }
+            } else {
+                html += '<span class="badge">报名已经结束</span>';
+            }
+        } else {
+            if (a.myCheckinStatus === 'present') {
+                html += '<span class="badge open">已签到 ' + formatTime(a.myCheckinTime) + '</span>';
+            } else if (a.myCheckinStatus === 'absent') {
+                html += '<span class="badge cancel">缺勤</span>';
+            } else {
+                html += '<span class="badge">活动已结束</span>';
             }
         }
         box.innerHTML = html;
@@ -43,10 +66,10 @@
                 signupBtn.disabled = true;
                 var result = await apiPost('api/signups', { activityId: id });
                 if (result.body.code === 'SUCCESS') {
-                    toast('报名成功');
+                    toast(result.body.message);
                     load();
                 } else {
-                    toast(result.body.message || '报名失败', true);
+                    toast(result.body.message || '操作失败', true);
                     signupBtn.disabled = false;
                 }
             });
@@ -55,12 +78,12 @@
         var cancelBtn = document.getElementById('cancelBtn');
         if (cancelBtn) {
             cancelBtn.addEventListener('click', async function () {
-                if (!confirm('确定要取消报名吗')) {
+                if (!confirm('确定要退出这个活动吗')) {
                     return;
                 }
                 var result = await apiPost('api/signups', { activityId: id, action: 'cancel' });
                 if (result.body.code === 'SUCCESS') {
-                    toast('已取消报名');
+                    toast('已退出活动');
                     load();
                 } else {
                     toast(result.body.message || '取消失败', true);
@@ -95,13 +118,15 @@
             '<h1>' + esc(a.title) + '</h1>' +
             '<div class="sub">' +
             '<span class="tag">' + esc(a.category) + '</span>' +
+            '<span class="' + statusClass(phaseText(a.phase)) + '">' + phaseText(a.phase) + '</span>' +
             '<span class="' + statusClass(state) + '">' + esc(state) + '</span>' +
             '<span class="badge">负责老师 ' + esc(a.teacherName || '-') + '</span>' +
             '</div>' +
             '<dl class="info">' +
             '<dt>活动时间</dt><dd>' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</dd>' +
             '<dt>活动地点</dt><dd>' + esc(a.location) + '</dd>' +
-            '<dt>报名时间</dt><dd>' + formatTime(a.signStart) + ' 到 ' + formatTime(a.signEnd) + '</dd>' +
+            '<dt>活动阶段</dt><dd>' + phaseText(a.phase) + '</dd>' +
+            '<dt>加入方式</dt><dd>' + (a.needApply ? '需要老师审核' : '直接报名') + '</dd>' +
             '<dt>报名人数</dt><dd>已报 ' + a.signupCount + ' 人 剩余 ' + a.remaining + ' 个名额</dd>' +
             (a.checkinOpen ? '<dt>签到截止</dt><dd>' + formatTime(a.activeSessionEnd) + '</dd>' : '') +
             (a.myCheckinTime ? '<dt>签到时间</dt><dd>' + formatTime(a.myCheckinTime) + '</dd>' : '') +

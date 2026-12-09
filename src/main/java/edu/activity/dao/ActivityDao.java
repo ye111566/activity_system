@@ -70,9 +70,9 @@ public class ActivityDao {
 
     public int insert(Activity a) {
         String sql = "INSERT INTO activities "
-                + "(title, category, location, start_time, end_time, sign_start, sign_end, "
-                + "capacity, description, create_by, create_time) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "(title, category, location, start_time, end_time, capacity, need_apply, "
+                + "description, create_by, create_time) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, a.title);
@@ -80,12 +80,11 @@ public class ActivityDao {
             ps.setString(3, a.location);
             ps.setObject(4, a.startTime);
             ps.setObject(5, a.endTime);
-            ps.setObject(6, a.signStart);
-            ps.setObject(7, a.signEnd);
-            ps.setInt(8, a.capacity);
-            ps.setString(9, a.description);
-            ps.setString(10, a.createBy);
-            ps.setObject(11, a.createTime);
+            ps.setInt(6, a.capacity);
+            ps.setBoolean(7, a.needApply);
+            ps.setString(8, a.description);
+            ps.setString(9, a.createBy);
+            ps.setObject(10, a.createTime);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 return keys.next() ? keys.getInt(1) : -1;
@@ -97,8 +96,8 @@ public class ActivityDao {
 
     public void update(Activity a) {
         String sql = "UPDATE activities SET title = ?, category = ?, location = ?, "
-                + "start_time = ?, end_time = ?, sign_start = ?, sign_end = ?, "
-                + "capacity = ?, description = ? WHERE activity_id = ?";
+                + "start_time = ?, end_time = ?, capacity = ?, need_apply = ?, "
+                + "description = ? WHERE activity_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, a.title);
@@ -106,11 +105,10 @@ public class ActivityDao {
             ps.setString(3, a.location);
             ps.setObject(4, a.startTime);
             ps.setObject(5, a.endTime);
-            ps.setObject(6, a.signStart);
-            ps.setObject(7, a.signEnd);
-            ps.setInt(8, a.capacity);
-            ps.setString(9, a.description);
-            ps.setInt(10, a.id);
+            ps.setInt(6, a.capacity);
+            ps.setBoolean(7, a.needApply);
+            ps.setString(8, a.description);
+            ps.setInt(9, a.id);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("修改活动失败", e);
@@ -136,9 +134,8 @@ public class ActivityDao {
         a.location = rs.getString("location");
         a.startTime = rs.getObject("start_time", LocalDateTime.class);
         a.endTime = rs.getObject("end_time", LocalDateTime.class);
-        a.signStart = rs.getObject("sign_start", LocalDateTime.class);
-        a.signEnd = rs.getObject("sign_end", LocalDateTime.class);
         a.capacity = rs.getInt("capacity");
+        a.needApply = rs.getBoolean("need_apply");
         a.description = rs.getString("description");
         a.createBy = rs.getString("create_by");
         a.createTime = rs.getObject("create_time", LocalDateTime.class);

@@ -41,9 +41,8 @@ CREATE TABLE activities (
     location    VARCHAR(100) NOT NULL,
     start_time  DATETIME NOT NULL,
     end_time    DATETIME NOT NULL,
-    sign_start  DATETIME NOT NULL,
-    sign_end    DATETIME NOT NULL,
     capacity    INT NOT NULL,
+    need_apply  TINYINT(1) NOT NULL DEFAULT 0,
     description VARCHAR(500) NOT NULL DEFAULT '',
     create_by   VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -52,7 +51,7 @@ CREATE TABLE activities (
     KEY idx_activities_start (start_time),
     CONSTRAINT fk_activities_user FOREIGN KEY (create_by) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_activities_capacity CHECK (capacity > 0),
-    CONSTRAINT chk_activities_time CHECK (start_time < end_time AND sign_start <= sign_end AND sign_end <= start_time)
+    CONSTRAINT chk_activities_time CHECK (start_time < end_time)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
@@ -71,7 +70,7 @@ CREATE TABLE signups (
     KEY idx_signups_user (user_id),
     CONSTRAINT fk_signups_activity FOREIGN KEY (activity_id) REFERENCES activities (activity_id) ON DELETE CASCADE,
     CONSTRAINT fk_signups_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
-    CONSTRAINT chk_signups_status CHECK (status IN ('signed', 'cancelled')),
+    CONSTRAINT chk_signups_status CHECK (status IN ('signed', 'cancelled', 'pending', 'rejected')),
     CONSTRAINT chk_signups_checkin_status CHECK (checkin_status IS NULL OR checkin_status IN ('present', 'absent')),
     CONSTRAINT chk_signups_checkin_type CHECK (checkin_type IS NULL OR checkin_type IN ('code', 'teacher', 'admin'))
 ) ENGINE = InnoDB
@@ -109,36 +108,30 @@ ON DUPLICATE KEY UPDATE
     role = new.role;
 
 -- 活动时间都基于当前时间计算 这样任何时候导入数据都能演示
+-- need_apply=1 表示加入需要老师审核
 INSERT INTO activities (activity_id, title, category, location, start_time, end_time,
-                        sign_start, sign_end, capacity, description, create_by) VALUES
+                        capacity, need_apply, description, create_by) VALUES
     (1, '校园歌手大赛', '文艺', '大学生活动中心',
      DATE_ADD(NOW(), INTERVAL 5 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 5 DAY), INTERVAL 3 HOUR),
-     DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_ADD(NOW(), INTERVAL 3 DAY),
-     200, '一年一度的校园歌手大赛 决赛现场还有抽奖环节', 't1001'),
+     200, 1, '一年一度的校园歌手大赛 决赛现场还有抽奖环节 加入需要申请', 't1001'),
     (2, '春季篮球联赛', '体育', '东区篮球场',
      DATE_ADD(NOW(), INTERVAL 3 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 3 DAY), INTERVAL 4 HOUR),
-     DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 2 DAY),
-     60, '各学院混合组队 每队限报八人 比赛采用小组循环赛制', 't1002'),
+     60, 0, '各学院混合组队 每队限报八人 比赛采用小组循环赛制', 't1002'),
     (3, '图书馆志愿整理', '志愿', '图书馆三楼',
      DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 1 DAY), INTERVAL 2 HOUR),
-     DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY),
-     20, '协助馆员整理书架 志愿者可获得志愿服务时长证明', 't1001'),
+     20, 0, '协助馆员整理书架 志愿者可获得志愿服务时长证明', 't1001'),
     (4, '人工智能专题讲座', '讲座', '学术报告厅',
      DATE_ADD(NOW(), INTERVAL 6 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 6 DAY), INTERVAL 2 HOUR),
-     DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 4 DAY),
-     2, '计算机学院邀请企业专家介绍大模型的应用与就业方向 已报名两人 名额已满', 't1002'),
+     2, 0, '计算机学院邀请企业专家介绍大模型的应用与就业方向 已报名两人 名额已满', 't1002'),
     (5, '数字资源使用培训', '讲座', '图书馆报告厅',
      DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_ADD(NOW(), INTERVAL 90 MINUTE),
-     DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 HOUR),
-     50, '讲解知网 万方等数据库的检索技巧 现场签到 王老师已经发布了签到', 't1001'),
+     50, 0, '讲解知网 万方等数据库的检索技巧 现场签到 王老师已经发布了签到', 't1001'),
     (6, '校园摄影展', '文艺', '艺术楼一层',
      DATE_ADD(NOW(), INTERVAL 2 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 2 DAY), INTERVAL 8 HOUR),
-     DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY),
-     100, '摄影协会年度作品展', 't1002'),
+     100, 0, '摄影协会年度作品展', 't1002'),
     (7, '校园义诊', '志愿', '校医院门口',
      DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_ADD(NOW(), INTERVAL 2 HOUR),
-     DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 1 HOUR),
-     30, '校医院和医学院联合义诊 现场排队签到 李老师已经发布了签到', 't1002')
+     30, 0, '校医院和医学院联合义诊 现场排队签到 李老师已经发布了签到', 't1002')
 AS new
 ON DUPLICATE KEY UPDATE
     title = new.title,
@@ -146,9 +139,8 @@ ON DUPLICATE KEY UPDATE
     location = new.location,
     start_time = new.start_time,
     end_time = new.end_time,
-    sign_start = new.sign_start,
-    sign_end = new.sign_end,
     capacity = new.capacity,
+    need_apply = new.need_apply,
     description = new.description,
     create_by = new.create_by;
 
@@ -166,7 +158,8 @@ INSERT INTO signups (signup_id, activity_id, user_id, sign_time, status,
     (9, 3, '20260001', DATE_SUB(NOW(), INTERVAL 4 DAY), 'cancelled', NULL, NULL, NULL),
     (10, 7, '20260001', DATE_SUB(NOW(), INTERVAL 1 DAY), 'signed', NULL, NULL, NULL),
     (11, 7, '20260003', DATE_SUB(NOW(), INTERVAL 1 DAY), 'signed',
-        'present', DATE_SUB(NOW(), INTERVAL 10 MINUTE), 'code')
+        'present', DATE_SUB(NOW(), INTERVAL 10 MINUTE), 'code'),
+    (12, 1, '20260003', DATE_SUB(NOW(), INTERVAL 1 HOUR), 'pending', NULL, NULL, NULL)
 AS new
 ON DUPLICATE KEY UPDATE
     sign_time = new.sign_time,

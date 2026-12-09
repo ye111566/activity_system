@@ -190,16 +190,26 @@ function toInputTime(text) {
 
 function statusClass(text) {
     if (text === '报名中' || text === '已报名' || text === '已签到' || text === '签到中'
-        || text === '待签到') {
+        || text === '进行中' || text === '申请中') {
         return 'badge open';
     }
-    if (text === '名额已满' || text === '报名已截止' || text === '报名未开始') {
+    if (text === '名额已满') {
         return 'badge full';
     }
-    if (text === '缺勤' || text === '已取消报名') {
+    if (text === '缺勤' || text === '已取消报名' || text === '申请被拒绝') {
         return 'badge cancel';
     }
     return 'badge';
+}
+
+function phaseText(phase) {
+    if (phase === 'signup') {
+        return '报名中';
+    }
+    if (phase === 'ongoing') {
+        return '进行中';
+    }
+    return '已结束';
 }
 
 function activityState(a) {
@@ -209,25 +219,25 @@ function activityState(a) {
     if (a.myCheckinStatus === 'absent') {
         return '缺勤';
     }
-    if (a.checkinOpen && a.myStatus === 'signed') {
-        return '签到中';
-    }
-    if (a.ended) {
+    if (a.phase === 'ended') {
         return '已结束';
+    }
+    if (a.phase === 'ongoing') {
+        return a.checkinOpen && a.myStatus === 'signed' ? '签到中' : '进行中';
+    }
+    if (a.myStatus === 'pending') {
+        return '申请中';
     }
     if (a.myStatus === 'signed') {
         return '已报名';
     }
-    if (a.signupOpen) {
-        return '报名中';
+    if (a.myStatus === 'rejected') {
+        return '申请被拒绝';
     }
     if (a.signupCount >= a.capacity) {
         return '名额已满';
     }
-    if (parseTime(a.signStart) > new Date()) {
-        return '报名未开始';
-    }
-    return '报名已截止';
+    return '报名中';
 }
 
 //表格里的签到状态

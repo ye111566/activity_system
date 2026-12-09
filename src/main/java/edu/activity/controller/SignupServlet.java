@@ -50,10 +50,10 @@ public class SignupServlet extends ApiServlet {
             String action = Params.get(request, "action");
             if ("cancel".equals(action)) {
                 signupService.cancel(user, activityId);
-                Json.write(response, 200, Json.ok("已取消报名"));
+                Json.write(response, 200, Json.ok("已退出活动"));
             } else {
-                signupService.signup(user, activityId);
-                Json.write(response, 200, Json.ok("报名成功"));
+                String message = signupService.signup(user, activityId);
+                Json.write(response, 200, Json.ok(message));
             }
         } catch (ServiceException e) {
             fail(response, e);

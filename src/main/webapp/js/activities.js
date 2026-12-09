@@ -6,6 +6,9 @@
     var timer = null;
 
     function mineText(a) {
+        if (a.myStatus === 'pending') {
+            return '申请审核中';
+        }
         if (a.myCheckinStatus === 'present') {
             return '已经签到';
         }
@@ -15,40 +18,48 @@
         if (a.myStatus === 'signed') {
             return a.checkinOpen ? '可以签到了' : '已经报名';
         }
+        if (a.myStatus === 'rejected') {
+            return '申请被拒绝';
+        }
         return '';
     }
 
     function card(a) {
         var state = activityState(a);
         var mine = mineText(a);
-        return '<article class="card">' +
+        return '<a class="card" href="activity.html?id=' + a.id + '">' +
             '<div class="card-top">' +
             '<span class="tag">' + esc(a.category) + '</span>' +
             '<span class="' + statusClass(state) + '">' + esc(state) + '</span>' +
             '</div>' +
-            '<h3><a href="activity.html?id=' + a.id + '">' + esc(a.title) + '</a></h3>' +
+            '<h3>' + esc(a.title) + '</h3>' +
             '<p class="meta">时间 ' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</p>' +
             '<p class="meta">地点 ' + esc(a.location) + '</p>' +
             '<p class="meta">负责老师 ' + esc(a.teacherName || '-') + '</p>' +
+            '<p class="meta">' + (a.needApply ? '需要老师审核' : '可以直接报名') + '</p>' +
             '<p class="desc">' + esc(a.description || '这个活动还没有写简介') + '</p>' +
             '<div class="card-foot">' +
             '<span>已报名 ' + a.signupCount + ' / ' + a.capacity + '</span>' +
             (mine ? '<span class="mine">' + mine + '</span>' : '') +
             '</div>' +
-            '</article>';
+            '<div class="card-hint">点击查看详情 &gt;</div>' +
+            '</a>';
     }
 
     function render() {
         var mode = stateFilter.value;
         var list = all.filter(function (a) {
             if (mode === 'open') {
-                return a.signupOpen && a.myStatus !== 'signed';
+                return a.phase === 'signup';
+            }
+            if (mode === 'ongoing') {
+                return a.phase === 'ongoing';
             }
             if (mode === 'signed') {
-                return a.myStatus === 'signed';
+                return a.myStatus === 'signed' || a.myStatus === 'pending';
             }
             if (mode === 'ended') {
-                return a.ended;
+                return a.phase === 'ended';
             }
             return true;
         });
