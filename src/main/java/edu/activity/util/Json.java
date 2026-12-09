@@ -45,6 +45,7 @@ public final class Json {
         return "{\"userId\":" + str(user.userId)
                 + ",\"realName\":" + str(user.realName)
                 + ",\"role\":" + str(user.role)
+                + ",\"allowPull\":" + user.allowPull
                 + ",\"createTime\":" + str(time(user.createTime)) + "}";
     }
 
@@ -88,6 +89,7 @@ public final class Json {
         sb.append(",\"latestSessionStart\":").append(str(time(a.latestSessionStart)));
         sb.append(",\"latestSessionEnd\":").append(str(time(a.latestSessionEnd)));
         sb.append(",\"latestSessionActive\":").append(a.latestSessionActive);
+        sb.append(",\"participants\":").append(stringList(a.participants));
         if (withCode) {
             sb.append(",\"signCode\":").append(str(a.latestSessionCode));
         }
@@ -172,6 +174,20 @@ public final class Json {
 
     private static String time(LocalDateTime value) {
         return value == null ? null : TIME.format(value);
+    }
+
+    private static String stringList(List<String> list) {
+        if (list == null) {
+            return "null";
+        }
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(str(list.get(i)));
+        }
+        return sb.append(']').toString();
     }
 
     private static String timeSecond(LocalDateTime value) {

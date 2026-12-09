@@ -11,6 +11,7 @@ public class CheckinSession {
     public LocalDateTime endTime;
     public String createBy;
     public LocalDateTime createTime;
+    public boolean closed;
 
     //查学生通知时带出的活动名称
     public String activityTitle;

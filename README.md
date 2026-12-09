@@ -11,31 +11,33 @@
 ### 学生
 
 - 注册 登录 退出
-- 活动列表 可以按名称搜索 按状态筛选 整张活动卡片都能点进详情
+- 活动列表 可以按名称搜索 按状态筛选 整张活动卡片都能点进详情 卡片上显示活动ID
 - 活动分报名 进行 结束三个阶段
 - 报名阶段可以加入和退出 需要审核的活动提交申请以后等老师处理
 - 进行阶段只能签到 不能加入也不能退出
 - 活动结束以后只能看报名和签到结果
 - 我的报名 查看报名和签到状态
-- 修改自己的昵称
+- 活动详情显示活动ID 和 已经加入的参与人
+- 账户设置里可以改昵称 改密码 控制允不允许老师把自己拉进活动
 - 老师发布签到以后 打开的页面会在 5 秒内弹窗提示
-- 老师通过申请 发布签到 或者把签到改成缺勤的时候 在线页面会 alert 提醒
+- 老师通过申请 发布签到 把签到改成缺勤 拒绝申请 的时候 在线页面会 alert 提醒
 - 如果当时不在线 下次登录会按时间顺序把没弹过的 alert 补弹出来
 - 签到相关的 alert 会新开标签页并切到对应活动的签到位置
 - 消息中心按时间显示申请 加入 审核 签到和签到状态修改记录 支持分类 排序和搜索
+- 签到结束后还没签到的人会被记成缺勤 也会收到 alert
 - 在我的报名或者活动详情输入 4 位数字口令签到
 
 ### 老师
 
 - 注册 登录 退出
-- 修改自己的昵称
-- 创建活动 可以设置加入方式是直接报名还是需要老师审核
+- 账户设置里可以改昵称 改密码 创建活动 可以设置加入方式是直接报名还是需要老师审核
 - 报名阶段可以修改活动 删除活动 编辑名单 加人 移除 审核申请
 - 活动开始以后活动和名单都锁定 不能再改
 - 只有活动进行中才能发布签到 可以选随机 4 位数字口令或者固定 4 位数字口令
 - 发布签到的时候可以设置持续时间 到时间自动结束 超过活动结束时间也会结束
 - 查看签到名单 能看到谁签到了 随时可以把学生改成签到或者缺勤
-- 通过学生申请时会给学生发通知
+- 有人申请加入的时候会弹 alert 提示是谁申请的
+- 消息中心显示谁申请 谁加入 谁退出 你通过了谁 你拒绝了谁 谁签到成功和当前签到人数
 - 活动结束以后也能改签到状态
 
 ### 管理员
@@ -44,6 +46,7 @@
 - 修改学生和老师账号的密码 昵称
 - 删除任意活动
 - 强制修改某个学生在某个活动的签到状态 可以改成签到或者缺勤
+- 活动列表显示活动ID
 
 ### 注册
 
@@ -54,7 +57,7 @@
 ### 用户ID和昵称
 
 - 用户ID是登录用的 注册 登录 管理员建账号都用它 建好以后不能改
-- 昵称是页面上显示的名字 数据库里是 real_name 学生和老师可以在页面右上角自己改
+- 昵称是页面上显示的名字 数据库里是 real_name 学生和老师可以在账户设置里自己改
 - 管理员可以改学生和老师的昵称 但是不能改用户ID和角色
 
 ## 2 环境
@@ -81,7 +84,7 @@ activity_system/
 ├─ pom.xml
 ├─ run.bat                      一键启动 MySQL 打包 部署 Tomcat
 ├─ db/
-│  ├─ init.sql                  重建表 插入演示数据
+│  ├─ init.sql                  建表 补字段 不插入测试数据
 │  └─ README.md                 数据库说明
 ├─ src/main/java/edu/activity/
 │  ├─ controller/
@@ -94,11 +97,14 @@ activity_system/
 │  │  ├─ CheckinServlet.java           学生口令签到
 │  │  ├─ NotificationServlet.java      学生消息列表
 │  │  ├─ PendingNotificationServlet.java 学生领取没弹过的alert
-│  │  ├─ ProfileServlet.java           学生老师改自己的昵称
+│  │  ├─ ProfileServlet.java           学生老师账户设置 昵称 密码 被拉入开关
 │  │  ├─ TeacherActivityServlet.java   老师活动增删改查
 │  │  ├─ TeacherCheckinServlet.java    老师发布签到
 │  │  ├─ TeacherSignupServlet.java     老师名单 审核 改签到状态
 │  │  ├─ TeacherStudentServlet.java    老师加人时查学生
+│  │  ├─ TeacherNotificationServlet.java 老师消息列表
+│  │  ├─ TeacherPendingNotificationServlet.java 老师领取没弹过的alert
+│  │  ├─ CheckinCloseListener.java     定时把过期签到标缺勤
 │  │  ├─ AdminUserServlet.java         管理员账号管理
 │  │  ├─ AdminActivityServlet.java     管理员删除活动
 │  │  ├─ AdminSignupServlet.java       管理员强制改签到状态
@@ -115,6 +121,8 @@ activity_system/
    ├─ my.html                   学生我的报名 签到按钮
    ├─ messages.html             学生消息中心
    ├─ teacher.html              老师端
+   ├─ teacher-messages.html     老师消息中心
+   ├─ settings.html             学生老师账户设置
    ├─ admin.html                管理员端
    ├─ css/style.css
    └─ js/
@@ -131,6 +139,7 @@ user_id     varchar(32) 主键 学号 工号或者管理员ID
 password    varchar(64) 密码 演示项目明文存的
 real_name   varchar(50) 昵称
 role        varchar(10) student teacher admin
+allow_pull  tinyint(1)  学生允不允许被老师直接拉进活动 默认0
 create_time datetime
 ```
 
@@ -172,17 +181,18 @@ code        char(4) 4位数字口令
 start_time  datetime 开始时间
 end_time    datetime 结束时间
 create_by   varchar(32) 发布的老师
+closed      tinyint(1) 过期缺勤处理过就是1
 create_time datetime
 ```
 
-`notifications` 学生消息和离线 alert
+`notifications` 学生和老师的消息 以及离线 alert
 
 ```sql
 notification_id int 自增主键
-user_id         varchar(32) 收消息的学生
+user_id         varchar(32) 收消息的人 学生或者老师
 activity_id     int 活动id 活动删了会变成null
 activity_title  varchar(100) 活动名称快照
-type            varchar(20) applied joined approved session checked attendance
+type            varchar(20) applied joined approved rejected exited removed session checked attendance
 category        varchar(10) prepare 活动准备 checkin 活动签到
 title           varchar(100) 消息标题
 content         varchar(500) 消息内容
@@ -209,37 +219,36 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 - 被拒绝的学生不能自己重新申请 老师可以在名单里直接把他加回来
 - 名额只算 signed 的人 申请中的不占名额 老师审核通过的时候会再检查一次名额
 - 报名阶段老师可以加人 移除 通过 拒绝 活动一开始名单就锁定
+- 老师直接加人之前会检查学生的 allow_pull 开关 关闭的时候不能拉 学生自己报名不受影响
 - 老师修改活动和删除活动只能在报名阶段 开始以后只能管理签到
 - 发布签到只能在活动进行阶段 同一个活动同一时间只能有一个进行中的签到
 - 签到 必须有正在进行的签到 口令要和签到的一致 学生要报名了 并且没签过
 - 老师修改签到状态 活动进行和结束都可以 可以改成 present 或者 absent 类型是 teacher
-- 昵称 学生和老师只能改自己的 改完 session 里的用户信息也一起更新
+- 昵称 密码 被拉入开关 都在账户设置里改 密码要输入原密码
 - 管理员改状态 直接覆盖 checkin_status 改成 present 的时候签到时间取当前时间 类型是 admin 改成 absent 的时候签到时间清空
-- 老师通过申请 发布签到 把某个学生改成缺勤 都会写一条通知 这几个同时 alert_flag 是 1
-- 学生端每 5 秒请求一次 `/api/notifications/pending` 服务端用事务 SELECT FOR UPDATE 把没弹过的 alert 领走 同一个 alert 只会被一个标签页拿到
+- 老师通过申请 发布签到 把某个学生改成缺勤 拒绝申请 都会写通知 这几个同时 alert_flag 是 1
+- 学生申请 加入 退出 老师通过 拒绝 加人 移除 学生签到成功 签到结束 也会写通知
+- 老师端的消息中心显示谁申请 谁加入 谁退出 你通过了谁 你拒绝了谁 谁签到成功和当前签到人数
+- 学生和老师都用账户设置页面改昵称 密码 学生额外有 allow_pull 开关
+- 签到结束以后 没签到的人会被自动记成缺勤 给学生发 alert 给老师发签到结束汇总
+- 学生端和老师端每 5 秒请求一次自己角色的 pending 接口 服务端用事务 SELECT FOR UPDATE 把没弹过的 alert 领走 同一个 alert 只会被一个标签页拿到
 - 离线期间 alert 一直留在 notifications 里 delivered_time 是 null 下次登录以后哪个学生页面先轮询 就在哪个标签页弹
 - 多个 alert 按 created_time 和 notification_id 从早到晚返回 前端按这个顺序依次 alert
 - open_checkin 是 1 的 alert 前端会 window.open 到 activity.html?id=xxx&checkin=1 并 focus 新标签页 被浏览器拦截的时候会问要不要在当前页打开
 - 消息中心显示所有通知 不删除 分类是 prepare 活动准备和 checkin 活动签到 支持排序和模糊搜索
 - 管理员删除老师以后 这个老师的活动和签到会级联删除 页面上会有确认提示
 
-### 4.4 演示数据
+### 4.4 初始数据
 
-| 账号 | 密码 | 角色 |
+脚本不再插入任何学生 老师 活动 报名 消息测试数据 只保证有一个管理员账号
+
+| 用户ID | 密码 | 角色 |
 | --- | --- | --- |
 | admin | admin123 | 管理员 |
-| t1001 | 123456 | 老师 王老师 |
-| t1002 | 123456 | 老师 李老师 |
-| 20260001 | 123456 | 学生 张三 |
-| 20260002 | 123456 | 学生 李四 |
-| 20260003 | 123456 | 学生 王五 |
 
-活动时间都是 `NOW()` 算出来的 导库以后就能直接演示
-校园歌手大赛是报名阶段 加入需要老师审核 王五已经提交了申请 用来测审核
-数字资源使用培训正在进行 王老师已经发布了签到 口令 1234
-校园义诊正在进行 李老师已经发布了签到 口令 5678
-人工智能专题讲座只有 2 个名额 已经报满 用来测名额限制
-校园摄影展是报名阶段 还没有签到 可以拿来测发布签到
+第一次启动或者手动执行 init.sql 以后 用 admin 登录 自己建老师账号 也可以让学生自己注册
+重复执行 init.sql 不会清掉已有的账号 活动 报名和消息 只会补缺的表和字段
+数据库里的数据会一直保留到你自己删除为止
 
 ## 5 代码结构
 
@@ -248,9 +257,9 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 | 层 | 类 | 干什么 |
 | --- | --- | --- |
 | controller | `TeacherActivityServlet` `AdminUserServlet` 等 | 判断登录和角色 取参数 调 service 返回 json |
-| service | `UserService` `ActivityService` `SignupService` `CheckinService` `AdminUserService` | 业务规则 抛 `ServiceException` |
-| dao | `UserDao` `ActivityDao` `SignupDao` `CheckinSessionDao` | 只写 sql 和结果映射 |
-| model | `User` `Activity` `Signup` `CheckinSession` | 普通实体类 字段 public |
+| service | `UserService` `ActivityService` `SignupService` `CheckinService` `CheckinCloseService` `NotificationService` `AdminUserService` | 业务规则 抛 `ServiceException` |
+| dao | `UserDao` `ActivityDao` `SignupDao` `CheckinSessionDao` `NotificationDao` | 只写 sql 和结果映射 |
+| model | `User` `Activity` `Signup` `CheckinSession` `Notification` | 普通实体类 字段 public |
 | util | `Db` `Json` `Sessions` `Params` `Times` | 连接 序列化 session 参数 时间 |
 
 sql 只在 dao 里出现 controller 和 service 不直接碰数据库
@@ -280,7 +289,7 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | POST | /api/login | 公开 | userId password |
 | POST | /api/logout | 登录 | 退出 |
 | GET | /api/me | 登录 | 当前用户 |
-| POST | /api/profile | 学生 老师 | realName 修改自己的昵称 |
+| POST | /api/profile | 学生 老师 | action=nickname/password/pull 改昵称 密码 被拉入开关 |
 | GET | /api/activities | 学生 | keyword 可选 id 传了就是详情 |
 | GET | /api/signups | 学生 | 我的报名 带 activeSessionId |
 | POST | /api/signups | 学生 | activityId 报名或者申请 action=cancel 退出 |
@@ -293,6 +302,8 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | POST | /api/teacher/checkin | 老师 | activityId mode=random/fixed code minutes |
 | GET | /api/teacher/signups | 老师 | activityId 报名名单 |
 | POST | /api/teacher/signups | 老师 | action=add/remove/approve/reject/attendance |
+| GET | /api/teacher/notifications | 老师 | 老师的消息列表 |
+| GET | /api/teacher/notifications/pending | 老师 | 老师领取没弹过的 alert 按时间从早到晚 |
 | GET | /api/admin/users | 管理员 | 学生和老师账号 |
 | POST | /api/admin/users | 管理员 | action=create/update/delete |
 | GET | /api/admin/activities | 管理员 | 全部活动 |
@@ -322,6 +333,8 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | BAD_CODE | 400 | 口令不对 |
 | ALREADY_CHECKED | 400 | 已经签到过 |
 | CANCEL_CLOSED | 400 | 活动开始不能退出报名 |
+| PULL_DISABLED | 400 | 学生关闭了被老师拉入活动的开关 |
+| OLD_PASSWORD_WRONG | 400 | 改密码的时候原密码不对 |
 | INTERNAL_ERROR | 500 | 服务器或者数据库异常 |
 
 ## 7 部署
@@ -336,7 +349,9 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 < db/init.sql
 ```
 
-脚本每次执行会 DROP 再建 users activities signups checkin_sessions 四张表 演示数据恢复成初始状态
+脚本只创建数据库 建应用账号 建表 补缺少的字段 不会删表也不会插入学生 老师 活动 报名 消息数据
+第一次执行完只有一个管理员 admin / admin123
+重复执行不会清掉已有数据 只会补缺的结构
 会创建应用账号 activity_app 密码 ActivityApp2026
 
 ### 7.2 环境变量
@@ -371,7 +386,7 @@ mvn clean package
 
 - 找 JDK 和 MySQL 找不到会提示
 - 在项目目录的 `.mysql` 下初始化一个 MySQL 实例 端口 3308
-- 等 MySQL 起来以后执行 `db/init.sql` 每次启动都重置演示数据
+- 等 MySQL 起来以后执行 `db/init.sql` 检查数据库结构 已有数据不会被清空
 - 用 maven 打包 没装 maven 但是 target 里有 war 就直接用
 - 部署到项目下的 `.tomcat` 启动 Tomcat
 - 打开浏览器 关 Tomcat 以后会把自己启动的 MySQL 关掉
@@ -397,6 +412,7 @@ run.bat
 ## 8 测试记录
 
 测试环境 JDK 11 Tomcat 9.0.123 MySQL 9.2.0 数据库是 run.bat 在 3308 启动的项目实例
+测试用的是临时注册的账号和临时创建的活动 测完已经删掉 新数据库第一次只有 admin 没有测试数据
 
 | 编号 | 测试内容 | 结果 |
 | --- | --- | --- |
@@ -404,8 +420,8 @@ run.bat
 | T02 | 重复注册同一个用户ID | 400 USER_ID_EXISTS |
 | T03 | 注册时选 admin | 400 ROLE_INVALID |
 | T04 | 学生 老师 管理员分别登录 | 角色都返回正确 |
-| T05 | 学生查活动列表 | 7 个活动 详情带签到状态和签到截止时间 |
-| T06 | 学生查消息列表 | 返回种子消息 按时间倒序 带分类 |
+| T05 | 学生查活动列表 | 活动列表和详情正常 带签到状态 |
+| T06 | 学生查消息列表 | 返回该学生的消息 按时间倒序 带分类 |
 | T07 | 学生输错口令 | 400 BAD_CODE |
 | T08 | 学生输 1234 签到 | 成功 再签一次 ALREADY_CHECKED |
 | T09 | 同一批 alert 领两次 | 第一次返回 第二次空 不会重复弹 |
@@ -449,6 +465,17 @@ run.bat
 | T47 | 老师把学生改成缺勤 | 收到 alert 提示重新签到 openCheckin 是 true |
 | T48 | 学生签到成功 | 消息中心出现 签到成功 分类是活动签到 |
 | T49 | 消息分类 排序 搜索 | 活动准备 活动签到 全部筛选 从新到旧 从旧到新 模糊搜索都能用 |
+| T50 | 学生账户设置改昵称 | 成功 页面和 /api/me 都更新 |
+| T51 | 改密码输错原密码 再输对 | 第一次 OLD_PASSWORD_WRONG 第二次成功 旧密码不能登录 新密码能登录 |
+| T52 | 学生关闭 allow_pull 老师加人 | 400 PULL_DISABLED |
+| T53 | 学生开启 allow_pull 老师加人 | 成功 学生和老师都收到加入消息 |
+| T54 | 学生申请 老师端 | 老师收到申请 alert 消息 内容是学生和活动 |
+| T55 | 老师拒绝申请 | 学生收到拒绝 alert 老师消息中心有拒绝记录 |
+| T56 | 学生签到 | 老师消息中心显示谁签到和当前已签到人数 |
+| T57 | 签到结束后没签到 | 自动改成缺勤 学生收到 alert 老师收到签到结束汇总 |
+| T58 | 活动详情 | 显示活动ID和参与人昵称 |
+| T59 | 学生 老师 管理员活动列表 | 都显示活动ID 同名活动能区分 |
+| T60 | 重复执行 init.sql 和重启 run.bat | 原有账号 活动 报名 消息都还在 只补结构 没有新测试数据 |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -456,10 +483,18 @@ run.bat
 ## 9 说明
 
 - 密码明文存的 只是课程演示 真实项目要加盐哈希
-- 注册允许任何人选老师 真实项目应该加管理员审核
 - 没有连接池 每个请求新建连接
+- 注册允许任何人选老师 真实项目应该加管理员审核
+- 新数据库第一次只有一个管理员 admin / admin123 不再插入任何学生 老师 活动 测试数据
+- init.sql 和 run.bat 每次启动只检查表结构 不会清空数据库 第二次启动会接着用上一次的数据
+- 学生默认 allow_pull 是关的 要自己在账户设置里打开老师才能直接拉人 自己报名和申请不受影响
+- 签到结束后后台每 10 秒检查一次过期签到 没签到的人自动记缺勤并给学生发 alert 给老师发汇总
+- 老师也有消息中心和 alert 申请加入的时候老师在线会弹 离线下次登录补弹
+- 学生 老师 管理员的活动列表都显示活动ID 因为活动名称可能重名
+- 学生活动详情显示参与人昵称
+- 老师发布活动表单默认收起 点发布活动才展开 修改活动也会展开
 - 学生通知是 5 秒轮询 不是实时推送 页面关闭就收不到 下次登录会补弹离线 alert
-- alert 的标签页是第一个轮询到这条通知的学生页面 多个标签页同时在线时只会有一个弹
+- alert 的标签页是第一个轮询到这条通知的对应角色页面 多个标签页同时在线时只会有一个弹
 - 签到 alert 会尝试新开标签页并切过去 浏览器拦截弹窗的时候会退化成确认框 由用户决定是否在当前页打开
 - 消息中心只读 不提供删除和已读未读
 - 活动阶段是按开始时间和结束时间算的 没有单独的报名截止字段

@@ -93,6 +93,11 @@ public class CheckinService {
         signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "code");
         notificationService.notify(student.userId, "checked", "checkin", "签到成功",
                 "你在活动「" + a.title + "」签到成功", a, false, false);
+        int present = signupDao.countPresent(activityId);
+        notificationService.notify(a.createBy, "checked", "checkin", "学生完成签到",
+                student.realName + "（" + student.userId + "）在活动「" + a.title
+                        + "」签到成功，当前已签到" + present + "/" + a.capacity + "人",
+                a, false, false);
     }
 
     public List<Signup> attendees(User teacher, int activityId) {

@@ -123,6 +123,7 @@
             '<span class="badge">负责老师 ' + esc(a.teacherName || '-') + '</span>' +
             '</div>' +
             '<dl class="info">' +
+            '<dt>活动ID</dt><dd>' + a.id + '</dd>' +
             '<dt>活动时间</dt><dd>' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</dd>' +
             '<dt>活动地点</dt><dd>' + esc(a.location) + '</dd>' +
             '<dt>活动阶段</dt><dd>' + phaseText(a.phase) + '</dd>' +
@@ -133,6 +134,14 @@
             '</dl>' +
             '<p class="desc-title">活动简介</p>' +
             '<p class="desc-text">' + esc(a.description || '暂无简介') + '</p>' +
+            '<p class="desc-title">参与人（' + (a.participants ? a.participants.length : 0) + '）</p>' +
+            '<div class="participants">' +
+            (a.participants && a.participants.length
+                ? a.participants.map(function (name) {
+                    return '<span class="participant">' + esc(name) + '</span>';
+                }).join('')
+                : '<span class="tip-text">还没有人加入</span>') +
+            '</div>' +
             '<div class="actions" id="actions"></div>' +
             '</article>';
         renderActions(a);

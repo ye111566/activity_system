@@ -209,6 +209,59 @@ public class SignupDao {
         }
     }
 
+    //学生活动详情看参与人
+    public List<String> listParticipantNames(int activityId) {
+        String sql = "SELECT u.real_name FROM signups s "
+                + "JOIN users u ON u.user_id = s.user_id "
+                + "WHERE s.activity_id = ? AND s.status = 'signed' ORDER BY s.sign_time";
+        List<String> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(rs.getString("real_name"));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询参与人失败", e);
+        }
+    }
+
+    public List<Signup> listUnchecked(int activityId) {
+        String sql = "SELECT * FROM signups WHERE activity_id = ? AND status = 'signed' "
+                + "AND checkin_status IS NULL";
+        List<Signup> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(read(rs));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询未签到学生失败", e);
+        }
+    }
+
+    public int countPresent(int activityId) {
+        String sql = "SELECT COUNT(*) FROM signups WHERE activity_id = ? "
+                + "AND status = 'signed' AND checkin_status = 'present'";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("统计签到人数失败", e);
+        }
+    }
+
     private Signup read(ResultSet rs) throws SQLException {
         Signup s = new Signup();
         s.id = rs.getInt("signup_id");

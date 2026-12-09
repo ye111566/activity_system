@@ -63,7 +63,7 @@
 
     function renderActivities() {
         if (activities.length === 0) {
-            activityRows.innerHTML = '<tr><td colspan="7">还没有发布过活动</td></tr>';
+            activityRows.innerHTML = '<tr><td colspan="8">还没有发布过活动</td></tr>';
             return;
         }
         activityRows.innerHTML = activities.map(function (a) {
@@ -93,6 +93,7 @@
             }
 
             return '<tr>' +
+                '<td>' + a.id + '</td>' +
                 '<td class="wrap">' + esc(a.title) + '</td>' +
                 '<td><span class="' + statusClass(phaseText(a.phase)) + '">' +
                 phaseText(a.phase) + '</span></td>' +
@@ -121,6 +122,7 @@
 
     function fillForm(a) {
         editingId = a.id;
+        formPanel.hidden = false;
         fTitle.value = a.title;
         fCategory.value = a.category;
         fLocation.value = a.location;
@@ -143,6 +145,16 @@
         formTitle.textContent = '发布活动';
         submitBtn.textContent = '发布活动';
         cancelEditBtn.hidden = true;
+        formPanel.hidden = true;
+    }
+
+    function openCreateForm() {
+        resetForm();
+        formPanel.hidden = false;
+        formTitle.textContent = '发布活动';
+        submitBtn.textContent = '发布活动';
+        formPanel.scrollIntoView({ behavior: 'smooth' });
+        fTitle.focus();
     }
 
     async function openAttendees(a) {
@@ -241,7 +253,8 @@
             var checkin = checkinText(s);
             var type = s.checkinType === 'code' ? '口令签到'
                 : (s.checkinType === 'teacher' ? '老师修改'
-                    : (s.checkinType === 'admin' ? '管理员修改' : '-'));
+                    : (s.checkinType === 'system' ? '系统标记'
+                        : (s.checkinType === 'admin' ? '管理员修改' : '-')));
             return '<tr>' +
                 '<td>' + esc(s.realName) + '</td>' +
                 '<td>' + esc(s.userId) + '</td>' +
@@ -434,6 +447,7 @@
     });
 
     cancelEditBtn.addEventListener('click', resetForm);
+    document.getElementById('newActivityBtn').addEventListener('click', openCreateForm);
     document.getElementById('refreshBtn').addEventListener('click', loadActivities);
     document.getElementById('closeAttendeeBtn').addEventListener('click', function () {
         attendeePanel.hidden = true;

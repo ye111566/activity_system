@@ -14,7 +14,7 @@ import java.util.List;
 public class UserDao {
 
     public User findByUserId(String userId) {
-        String sql = "SELECT user_id, password, real_name, role, create_time "
+        String sql = "SELECT user_id, password, real_name, role, allow_pull, create_time "
                 + "FROM users WHERE user_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -67,6 +67,30 @@ public class UserDao {
         }
     }
 
+    public void updatePassword(String userId, String password) {
+        String sql = "UPDATE users SET password = ? WHERE user_id = ?";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, password);
+            ps.setString(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("修改密码失败", e);
+        }
+    }
+
+    public void updateAllowPull(String userId, boolean allowPull) {
+        String sql = "UPDATE users SET allow_pull = ? WHERE user_id = ?";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, allowPull);
+            ps.setString(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("修改设置失败", e);
+        }
+    }
+
     public void delete(String userId) {
         String sql = "DELETE FROM users WHERE user_id = ? AND role <> 'admin'";
         try (Connection conn = Db.getConnection();
@@ -80,8 +104,9 @@ public class UserDao {
 
     //role传空字符串就是查所有老师和学生
     public List<User> list(String role) {
-        String sql = "SELECT user_id, password, real_name, role, create_time FROM users "
-                + "WHERE role <> 'admin' AND (? = '' OR role = ?) ORDER BY role DESC, user_id";
+        String sql = "SELECT user_id, password, real_name, role, allow_pull, create_time "
+                + "FROM users WHERE role <> 'admin' AND (? = '' OR role = ?) "
+                + "ORDER BY role DESC, user_id";
         List<User> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -101,7 +126,7 @@ public class UserDao {
     //老师编辑名单时用 查还没报名或者还在申请中的学生
     public List<User> listAddableStudents(int activityId) {
         String sql = "SELECT u.user_id, u.real_name, u.role FROM users u "
-                + "WHERE u.role = 'student' AND NOT EXISTS ("
+                + "WHERE u.role = 'student' AND u.allow_pull = 1 AND NOT EXISTS ("
                 + "SELECT 1 FROM signups s WHERE s.activity_id = ? "
                 + "AND s.user_id = u.user_id AND s.status IN ('signed', 'pending')) "
                 + "ORDER BY u.user_id";
@@ -130,6 +155,7 @@ public class UserDao {
         user.password = rs.getString("password");
         user.realName = rs.getString("real_name");
         user.role = rs.getString("role");
+        user.allowPull = rs.getBoolean("allow_pull");
         user.createTime = rs.getObject("create_time", LocalDateTime.class);
         return user;
     }

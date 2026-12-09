@@ -8,6 +8,7 @@ public class User {
     public String password;
     public String realName;
     public String role;
+    public boolean allowPull;
     public LocalDateTime createTime;
 
     public boolean isAdmin() {

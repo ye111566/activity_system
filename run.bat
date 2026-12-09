@@ -82,14 +82,14 @@ timeout /t 1 /nobreak >nul
 goto :wait_mysql
 
 :mysql_ready
-echo [2/4] 导入activity_system数据库...
+echo [2/4] 检查数据库结构...
 "%MYSQL%" --no-defaults --protocol=TCP --host=127.0.0.1 --port=%MYSQL_PORT% --user=root --default-character-set=utf8mb4 < "%~dp0db\init.sql" > "%MYSQL_LOG%.init" 2>&1
 if errorlevel 1 (
     echo [错误] 导入db\init.sql失败,看 %MYSQL_LOG%.init
     echo        如果%MYSQL_PORT%端口是别的MySQL而且root有密码 先把它关掉再运行
     goto :fail
 )
-echo [信息] 数据库已就绪 演示数据恢复成初始值
+echo [信息] 数据库结构已就绪 原有数据会保留
 
 rem ---------- 3.编译 ----------
 echo [3/4] 编译打包...
