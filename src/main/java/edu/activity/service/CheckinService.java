@@ -9,7 +9,6 @@ import edu.activity.model.Signup;
 import edu.activity.model.User;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Random;
 
@@ -18,7 +17,7 @@ public class CheckinService {
     private final ActivityDao activityDao = new ActivityDao();
     private final SignupDao signupDao = new SignupDao();
     private final CheckinSessionDao sessionDao = new CheckinSessionDao();
-    private final NotificationService notificationService = new NotificationService();
+    private final MessageService messageService = new MessageService();
     private final Random random = new Random();
 
     //老师发布签到 只能活动进行中发布
@@ -56,14 +55,7 @@ public class CheckinService {
             throw new ServiceException("INTERNAL_ERROR", "发布签到失败");
         }
         session.activityTitle = a.title;
-
-        String endText = session.endTime.format(DateTimeFormatter.ofPattern("MM-dd HH:mm"));
-        String content = "活动「" + a.title + "」开始签到了，口令 " + finalCode
-                + "，请在 " + endText + " 前签到";
-        for (String userId : signupDao.listCheckinUsers(activityId)) {
-            notificationService.notify(userId, "session", "checkin", "签到开始", content,
-                    a, true, true);
-        }
+        messageService.sessionStarted(a, session, signupDao.listCheckinUsers(activityId));
         return session;
     }
 
@@ -91,13 +83,7 @@ public class CheckinService {
             throw new ServiceException("ALREADY_CHECKED", "你已经签到过了");
         }
         signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "code");
-        notificationService.notify(student.userId, "checked", "checkin", "签到成功",
-                "你在活动「" + a.title + "」签到成功", a, false, false);
-        int present = signupDao.countPresent(activityId);
-        notificationService.notify(a.createBy, "checked", "checkin", "学生完成签到",
-                student.realName + "（" + student.userId + "）在活动「" + a.title
-                        + "」签到成功，当前已签到" + present + "/" + a.capacity + "人",
-                a, false, false);
+        messageService.checkedIn(a, student, signupDao.countPresent(activityId));
     }
 
     public List<Signup> attendees(User teacher, int activityId) {
@@ -127,14 +113,10 @@ public class CheckinService {
         }
         if ("present".equals(status)) {
             signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "teacher");
-            notificationService.notify(userId, "attendance", "checkin", "签到状态修改",
-                    "老师把你的活动「" + a.title + "」签到状态改成了签到", a, false, false);
         } else {
             signupDao.setCheckin(signup.id, "absent", null, "teacher");
-            notificationService.notify(userId, "attendance", "checkin", "签到状态修改",
-                    "老师把你的活动「" + a.title + "」签到状态改成了缺勤，请重新签到",
-                    a, true, true);
         }
+        messageService.attendanceChanged(a, userId, "present".equals(status));
     }
 
     //管理员强制改成签到或者缺勤
