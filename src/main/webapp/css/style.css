@@ -763,6 +763,38 @@ td.wrap {
     font-size: 13px;
 }
 
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.check-row input {
+    width: 16px;
+    height: 16px;
+}
+
+.participants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.participant {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--main-soft);
+    color: var(--main-dark);
+    font-size: 12.5px;
+}
+
+.head-actions {
+    display: flex;
+    gap: 10px;
+}
+
 .message-list {
     display: flex;
     flex-direction: column;

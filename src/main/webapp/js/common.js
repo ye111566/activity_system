@@ -84,22 +84,40 @@ async function initPage(role) {
     if (nameBox) {
         nameBox.textContent = currentUser.realName;
     }
+    var roleLinks = document.querySelectorAll('.student-only');
+    for (var i = 0; i < roleLinks.length; i++) {
+        roleLinks[i].hidden = currentUser.role !== 'student';
+    }
+    roleLinks = document.querySelectorAll('.teacher-only');
+    for (var j = 0; j < roleLinks.length; j++) {
+        roleLinks[j].hidden = currentUser.role !== 'teacher';
+    }
     if (currentUser.role === 'student') {
-        startNotificationPolling();
+        startNotificationPolling('api/notifications/pending');
+    } else if (currentUser.role === 'teacher') {
+        startNotificationPolling('api/teacher/notifications/pending');
     }
     return currentUser;
 }
 
-//学生页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
+//学生和老师页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
 var notificationStarted = false;
-function startNotificationPolling() {
+function startNotificationPolling(pollUrl) {
     if (notificationStarted) {
         return;
     }
     notificationStarted = true;
+    var timer = null;
+    var running = false;
+
     async function tick() {
-        var result = await apiGet('api/notifications/pending');
+        if (running) {
+            return;
+        }
+        running = true;
+        var result = await apiGet(pollUrl);
         if (result.status === 401 || result.status === 403) {
+            running = false;
             return;
         }
         if (result.body.code === 'SUCCESS') {
@@ -129,8 +147,16 @@ function startNotificationPolling() {
                 }
             }
         }
-        setTimeout(tick, 5000);
+        running = false;
+        clearTimeout(timer);
+        timer = setTimeout(tick, 5000);
     }
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+            tick();
+        }
+    });
     setTimeout(tick, 800);
 }
 

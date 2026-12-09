@@ -1,6 +1,7 @@
 package edu.activity.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class Activity {
 
@@ -39,6 +40,9 @@ public class Activity {
     public LocalDateTime latestSessionStart;
     public LocalDateTime latestSessionEnd;
     public boolean latestSessionActive;
+
+    //学生活动详情里的参与人昵称
+    public List<String> participants;
 
     public int remaining() {
         int left = capacity - signupCount;

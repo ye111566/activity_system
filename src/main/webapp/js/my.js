@@ -51,6 +51,7 @@
                 + item.activityId + '">退出</button>';
         }
         return '<tr>' +
+            '<td>' + item.activityId + '</td>' +
             '<td class="wrap"><a href="activity.html?id=' + item.activityId + '">' +
             esc(item.activityTitle) + '</a></td>' +
             '<td>' + esc(item.category) + '</td>' +
@@ -70,12 +71,12 @@
             return;
         }
         if (result.body.code !== 'SUCCESS') {
-            rows.innerHTML = '<tr><td colspan="8">' + esc(result.body.message || '加载失败') + '</td></tr>';
+            rows.innerHTML = '<tr><td colspan="9">' + esc(result.body.message || '加载失败') + '</td></tr>';
             return;
         }
         var list = result.body.data || [];
         if (list.length === 0) {
-            rows.innerHTML = '<tr><td colspan="8">还没有报名记录 <a href="activities.html">去看看活动</a></td></tr>';
+            rows.innerHTML = '<tr><td colspan="9">还没有报名记录 <a href="activities.html">去看看活动</a></td></tr>';
             return;
         }
         rows.innerHTML = list.map(row).join('');

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账户设置 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="settings">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a class="student-only" href="activities.html" data-nav="activities" hidden>活动列表</a>
+            <a class="student-only" href="my.html" data-nav="my" hidden>我的报名</a>
+            <a class="student-only" href="messages.html" data-nav="messages" hidden>消息</a>
+            <a class="teacher-only" href="teacher.html" data-nav="teacher" hidden>我的活动</a>
+            <a class="teacher-only" href="teacher-messages.html" data-nav="teacher-messages" hidden>消息</a>
+            <a href="settings.html" data-nav="settings">账户设置</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1>账户设置</h1>
+            <p>修改昵称 密码 和被老师拉进活动的开关</p>
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>基本信息</h2>
+                <p>用户ID是登录用的 不能修改</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="nicknameForm" class="form-grid" novalidate>
+                <div class="field">
+                    <label for="userId">用户ID</label>
+                    <input id="userId" type="text" disabled>
+                </div>
+                <div class="field">
+                    <label for="realName">昵称</label>
+                    <input id="realName" type="text" maxlength="50">
+                </div>
+                <div class="form-actions full">
+                    <button id="saveNicknameBtn" class="btn primary" type="submit">保存昵称</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>修改密码</h2>
+                <p>要输入原密码才能改</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="passwordForm" class="form-grid" novalidate>
+                <div class="field full">
+                    <label for="oldPassword">原密码</label>
+                    <input id="oldPassword" type="password" maxlength="32" autocomplete="current-password">
+                </div>
+                <div class="field">
+                    <label for="newPassword">新密码</label>
+                    <input id="newPassword" type="password" maxlength="32" autocomplete="new-password">
+                </div>
+                <div class="field">
+                    <label for="confirmPassword">确认新密码</label>
+                    <input id="confirmPassword" type="password" maxlength="32" autocomplete="new-password">
+                </div>
+                <div class="form-actions full">
+                    <button class="btn primary" type="submit">修改密码</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel" id="pullPanel">
+        <div class="panel-head">
+            <div>
+                <h2>被老师拉入活动</h2>
+                <p>关闭以后老师不能直接把你加进活动 自己报名不受影响 默认关闭</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="pullForm" novalidate>
+                <label class="check-row">
+                    <input id="allowPull" type="checkbox">
+                    <span>允许老师直接把我拉进活动</span>
+                </label>
+                <div class="form-actions">
+                    <button class="btn primary" type="submit">保存设置</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/settings.js"></script>
+</body>
+</html>

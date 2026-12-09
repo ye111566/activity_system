@@ -47,12 +47,18 @@ public class SignupService {
         } else {
             signupDao.reSignup(old.id, now, status);
         }
+
+        String name = nameOf(user);
         if (a.needApply) {
             notificationService.notify(user.userId, "applied", "prepare", "申请已提交",
                     "你申请加入活动「" + a.title + "」，等待老师审核", a, false, false);
+            notificationService.notify(a.createBy, "applied", "prepare", "新的加入申请",
+                    name + "申请加入活动「" + a.title + "」，请审核", a, true, false);
         } else {
             notificationService.notify(user.userId, "joined", "prepare", "加入活动",
                     "你加入了活动「" + a.title + "」", a, false, false);
+            notificationService.notify(a.createBy, "joined", "prepare", "有人加入活动",
+                    name + "加入了活动「" + a.title + "」", a, false, false);
         }
         return a.needApply ? "申请已提交,等待老师审核" : "报名成功";
     }
@@ -69,7 +75,21 @@ public class SignupService {
         if (signup == null || (!"signed".equals(signup.status) && !"pending".equals(signup.status))) {
             throw new ServiceException("NOT_SIGNED", "你没有报名这个活动");
         }
+        boolean pending = "pending".equals(signup.status);
         signupDao.cancel(signup.id);
+
+        String name = nameOf(user);
+        if (pending) {
+            notificationService.notify(user.userId, "exited", "prepare", "撤回申请",
+                    "你撤回了加入活动「" + a.title + "」的申请", a, false, false);
+            notificationService.notify(a.createBy, "exited", "prepare", "有人撤回申请",
+                    name + "撤回了加入活动「" + a.title + "」的申请", a, false, false);
+        } else {
+            notificationService.notify(user.userId, "exited", "prepare", "退出活动",
+                    "你退出了活动「" + a.title + "」", a, false, false);
+            notificationService.notify(a.createBy, "exited", "prepare", "有人退出活动",
+                    name + "退出了活动「" + a.title + "」", a, false, false);
+        }
     }
 
     public List<Signup> mySignups(String userId) {
@@ -88,6 +108,9 @@ public class SignupService {
         if (old != null && ("signed".equals(old.status) || "pending".equals(old.status))) {
             throw new ServiceException("ALREADY_SIGNED", "这个学生已经在名单里了");
         }
+        if (!student.allowPull) {
+            throw new ServiceException("PULL_DISABLED", "这个学生关闭了被老师拉入活动的开关");
+        }
         if (signupDao.countSigned(activityId) >= a.capacity) {
             throw new ServiceException("FULL", "名额已满");
         }
@@ -96,8 +119,11 @@ public class SignupService {
         } else {
             signupDao.reSignup(old.id, LocalDateTime.now(), "signed");
         }
+        String name = nameOf(student);
         notificationService.notify(userId, "joined", "prepare", "加入活动",
                 "老师把你加入了活动「" + a.title + "」", a, false, false);
+        notificationService.notify(teacher.userId, "joined", "prepare", "你加入了学生",
+                "你把" + name + "加入了活动「" + a.title + "」", a, false, false);
     }
 
     public void teacherRemove(User teacher, int activityId, String userId) {
@@ -107,7 +133,13 @@ public class SignupService {
         if (signup == null || (!"signed".equals(signup.status) && !"pending".equals(signup.status))) {
             throw new ServiceException("NOT_SIGNED", "名单里没有这个学生");
         }
+        User student = userDao.findByUserId(userId);
+        String name = student == null ? userId : nameOf(student);
         signupDao.delete(activityId, userId);
+        notificationService.notify(userId, "removed", "prepare", "移出活动",
+                "老师把你移出了活动「" + a.title + "」", a, false, false);
+        notificationService.notify(teacher.userId, "removed", "prepare", "你移出了学生",
+                "你把" + name + "移出了活动「" + a.title + "」", a, false, false);
     }
 
     public void approve(User teacher, int activityId, String userId) {
@@ -121,8 +153,13 @@ public class SignupService {
             throw new ServiceException("FULL", "名额已满");
         }
         signupDao.updateStatus(signup.id, "signed");
+
+        User student = userDao.findByUserId(userId);
+        String name = student == null ? userId : nameOf(student);
         notificationService.notify(userId, "approved", "prepare", "申请通过",
                 "老师通过了你在「" + a.title + "」的申请，你已经加入活动", a, true, false);
+        notificationService.notify(teacher.userId, "approved", "prepare", "你通过了申请",
+                "你通过了" + name + "加入活动「" + a.title + "」的申请", a, false, false);
     }
 
     public void reject(User teacher, int activityId, String userId) {
@@ -133,11 +170,22 @@ public class SignupService {
             throw new ServiceException("INVALID_PARAMETER", "只有申请中的学生才能审核");
         }
         signupDao.updateStatus(signup.id, "rejected");
+
+        User student = userDao.findByUserId(userId);
+        String name = student == null ? userId : nameOf(student);
+        notificationService.notify(userId, "rejected", "prepare", "申请被拒绝",
+                "老师拒绝了你加入活动「" + a.title + "」的申请", a, true, false);
+        notificationService.notify(teacher.userId, "rejected", "prepare", "你拒绝了申请",
+                "你拒绝了" + name + "加入活动「" + a.title + "」的申请", a, false, false);
     }
 
     public List<User> addableStudents(User teacher, int activityId) {
         requireOwn(teacher, activityId);
         return userDao.listAddableStudents(activityId);
+    }
+
+    private String nameOf(User user) {
+        return user.realName + "（" + user.userId + "）";
     }
 
     private Activity requireOwn(User teacher, int activityId) {

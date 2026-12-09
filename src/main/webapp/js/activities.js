@@ -33,6 +33,7 @@
             '<span class="' + statusClass(state) + '">' + esc(state) + '</span>' +
             '</div>' +
             '<h3>' + esc(a.title) + '</h3>' +
+            '<p class="meta">活动ID #' + a.id + '</p>' +
             '<p class="meta">时间 ' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</p>' +
             '<p class="meta">地点 ' + esc(a.location) + '</p>' +
             '<p class="meta">负责老师 ' + esc(a.teacherName || '-') + '</p>' +

@@ -13,7 +13,8 @@
 
     function itemHtml(n) {
         var link = n.activityId
-            ? '<div class="message-foot"><a href="activity.html?id=' + n.activityId + '">查看活动</a></div>'
+            ? '<div class="message-foot"><a href="activity.html?id=' + n.activityId + '">查看活动 #'
+                + n.activityId + '</a></div>'
             : '';
         return '<article class="message-item">' +
             '<div class="message-top">' +

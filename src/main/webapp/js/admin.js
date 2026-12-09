@@ -158,11 +158,12 @@
 
     function renderActivities() {
         if (activities.length === 0) {
-            activityRows.innerHTML = '<tr><td colspan="5">还没有活动</td></tr>';
+            activityRows.innerHTML = '<tr><td colspan="6">还没有活动</td></tr>';
             return;
         }
         activityRows.innerHTML = activities.map(function (a) {
             return '<tr>' +
+                '<td>' + a.id + '</td>' +
                 '<td class="wrap">' + esc(a.title) + '</td>' +
                 '<td>' + esc(a.teacherName || '-') + '</td>' +
                 '<td>' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</td>' +
@@ -224,7 +225,8 @@
                     : (s.status === 'signed' ? '已报名' : '已取消'));
             var type = s.checkinType === 'code' ? '口令签到'
                 : (s.checkinType === 'teacher' ? '老师修改'
-                    : (s.checkinType === 'admin' ? '管理员修改' : '-'));
+                    : (s.checkinType === 'system' ? '系统标记'
+                        : (s.checkinType === 'admin' ? '管理员修改' : '-')));
             var buttons = '';
             if (s.status === 'signed') {
                 buttons = '<button class="btn small" data-act="set" data-user="' + esc(s.userId)

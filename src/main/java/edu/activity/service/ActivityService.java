@@ -35,6 +35,7 @@ public class ActivityService {
         LocalDateTime now = LocalDateTime.now();
         fillCommon(a, now);
         fillStudent(a, me, now);
+        a.participants = signupDao.listParticipantNames(id);
         return a;
     }
 
