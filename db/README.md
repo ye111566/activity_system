@@ -6,6 +6,10 @@
 - 驱动 com.mysql:mysql-connector-j:9.2.0
 - 字符集 utf8mb4 排序规则 utf8mb4_bin 用户名区分大小写
 
+用 run.bat 启动时 脚本会在项目目录的 `.mysql` 下初始化一个 MySQL 实例 端口 3308 并自动执行 init.sql 不用手动建库
+每次启动都会把演示数据恢复成初始值
+下面的步骤是手动使用本机已有 MySQL 的情况
+
 ## 初始化
 
 1. 先启动 MySQL 服务
@@ -55,7 +59,7 @@ signups(signup_id, activity_id, username, sign_time, status,
 
 ## 连接配置
 
-应用从环境变量读取配置
+应用从环境变量读取配置 run.bat 会把 ACTIVITY_DB_* 指向 3308 的项目实例 下面是自己部署时用的
 
 ```bat
 set "ACTIVITY_DB_URL=jdbc:mysql://127.0.0.1:3306/activity_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"

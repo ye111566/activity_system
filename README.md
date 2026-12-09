@@ -210,7 +210,9 @@ json 里的时间格式是 `yyyy-MM-dd HH:mm` 前端显示前会统一转一下
 
 ### 7.1 建库
 
-先启动 MySQL 用有建库权限的账号执行
+用 run.bat 启动的话这一节可以跳过 脚本会自己在项目目录下启动 MySQL 并执行 init.sql
+
+想用本机已经装好的 MySQL 就手动执行
 
 ```bat
 mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 < db/init.sql
@@ -220,6 +222,8 @@ mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --default-characte
 脚本可以重复执行 重复执行会把演示数据恢复成初始状态
 
 ### 7.2 环境变量
+
+手动部署的时候要设置 用 run.bat 会自动设好不用管
 
 应用只从环境变量读数据库配置
 
@@ -251,12 +255,14 @@ mvn clean package
 
 ### 7.5 双击 run.bat
 
-`run.bat` 做了四件事
+`run.bat` 会依次做这些事
 
-- 设置数据库环境变量
-- 调 maven 打包 没装 maven 但是 target 里有 war 的话就直接用
+- 找 JDK 和 MySQL 找不到会提示
+- 在项目目录的 `.mysql` 下初始化一个 MySQL 实例 端口 3308 数据目录 `.mysql/data`
+- 等 MySQL 起来 执行 `db/init.sql` 建库建表 每次启动都会把演示数据恢复成初始值
+- 用 maven 打包 没装 maven 但是 target 里有 war 的话就直接用
 - 复制 war 到项目下的 `.tomcat` 目录 用独立的 CATALINA_BASE 启动 不污染 Tomcat 安装目录
-- 启动 Tomcat 并打开浏览器
+- 打开浏览器 关闭 Tomcat 后把它自己启动的 MySQL 也关掉
 
 用之前先把 `CATALINA_HOME` 设成 Tomcat 9 的目录 例如
 
@@ -265,7 +271,9 @@ set "CATALINA_HOME=C:\Users\Lenovo\Documents\study\java\web\apache-tomcat-9.0.12
 run.bat
 ```
 
-`run.bat` 不会启动 MySQL 需要先把数据库跑起来
+不用先启动 3306 的 MySQL 项目用的是自己的实例
+如果 3308 已经被别的 MySQL 占用 脚本会直接复用 退出时也不会去关它
+直接点窗口右上角关掉的话 MySQL 可能不会被关掉 下次运行会复用 3308 的实例
 
 ### 7.6 用 VSCode 打开
 
@@ -277,7 +285,7 @@ run.bat
 
 ## 8 测试记录
 
-打包部署环境 JDK 11 Tomcat 9.0.123 MySQL 9.2.0 测试时数据库实例开在 3307 端口 脚本和 run.bat 默认写的是 3306
+打包部署环境 JDK 11 Tomcat 9.0.123 MySQL 9.2.0 数据库用的是 run.bat 在 3308 端口启动的项目实例
 
 | 编号 | 测试内容 | 结果 |
 | --- | --- | --- |
@@ -299,6 +307,7 @@ run.bat
 | T16 | 退出后再调 /api/me | 401 UNAUTHORIZED |
 | T17 | mvn clean package | BUILD SUCCESS |
 | T18 | 部署到 Tomcat 9 访问 | 登录页和接口都正常 |
+| T19 | 删掉 .mysql 和 .tomcat 以后直接运行 run.bat | 自动初始化 MySQL 建库 自动部署 Tomcat 登录和接口正常 退出后 3308 的 MySQL 一起关闭 |
 
 页面没有写自动化测试 上面这些接口都用 PowerShell 的 Invoke-RestMethod 实际请求过一遍
 前端的 js 用 node --check 检查过语法 打开页面时按 7.2 配好数据库 用演示账号登录就能点
