@@ -459,9 +459,26 @@
         checkinPanel.hidden = true;
     });
 
+    //从申请alert点过来的 直接打开对应活动的名单
+    function openReviewFromUrl() {
+        var params = new URLSearchParams(location.search);
+        if (params.get('review') !== '1') {
+            return;
+        }
+        var id = parseInt(params.get('activityId'), 10);
+        if (!id) {
+            return;
+        }
+        var a = findActivity(id);
+        if (a) {
+            openAttendees(a);
+            history.replaceState(null, '', 'teacher.html');
+        }
+    }
+
     initPage('teacher').then(function (user) {
         if (user) {
-            loadActivities();
+            loadActivities().then(openReviewFromUrl);
         }
     });
 })();

@@ -2,7 +2,7 @@ package edu.activity.controller;
 
 import edu.activity.model.Notification;
 import edu.activity.model.User;
-import edu.activity.service.NotificationService;
+import edu.activity.service.MessageService;
 import edu.activity.util.Json;
 
 import javax.servlet.annotation.WebServlet;
@@ -15,7 +15,7 @@ import java.util.List;
 @WebServlet("/api/notifications/pending")
 public class PendingNotificationServlet extends ApiServlet {
 
-    private final NotificationService notificationService = new NotificationService();
+    private final MessageService messageService = new MessageService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -25,7 +25,7 @@ public class PendingNotificationServlet extends ApiServlet {
             return;
         }
         try {
-            List<Notification> list = notificationService.claimPending(user.userId);
+            List<Notification> list = messageService.claimPending(user.userId);
             Json.write(response, 200, Json.ok("查询成功", Json.notifications(list)));
         } catch (Exception e) {
             serverError(response, e);

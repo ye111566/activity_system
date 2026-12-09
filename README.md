@@ -37,6 +37,9 @@
 - 发布签到的时候可以设置持续时间 到时间自动结束 超过活动结束时间也会结束
 - 查看签到名单 能看到谁签到了 随时可以把学生改成签到或者缺勤
 - 有人申请加入的时候会弹 alert 提示是谁申请的
+- 有学生申请加入时 老师端弹的窗口带「打开名单审批」按钮 可以直接打开对应活动的名单去通过或者拒绝
+- 老师把一个学生移出活动时 学生会收到在线或者离线 alert 消息中心也有记录
+- 老师强制把学生改成签到或者缺勤 学生都会收到 alert 改成缺勤的 alert 还会打开签到页面
 - 消息中心显示谁申请 谁加入 谁退出 你通过了谁 你拒绝了谁 谁签到成功和当前签到人数
 - 活动结束以后也能改签到状态
 
@@ -226,7 +229,7 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 - 老师修改签到状态 活动进行和结束都可以 可以改成 present 或者 absent 类型是 teacher
 - 昵称 密码 被拉入开关 都在账户设置里改 密码要输入原密码
 - 管理员改状态 直接覆盖 checkin_status 改成 present 的时候签到时间取当前时间 类型是 admin 改成 absent 的时候签到时间清空
-- 老师通过申请 发布签到 把某个学生改成缺勤 拒绝申请 都会写通知 这几个同时 alert_flag 是 1
+- 老师通过申请 发布签到 把某个学生改成签到或者缺勤 拒绝申请 把学生移出名单 都会写通知 这些 alert_flag 是 1
 - 学生申请 加入 退出 老师通过 拒绝 加人 移除 学生签到成功 签到结束 也会写通知
 - 老师端的消息中心显示谁申请 谁加入 谁退出 你通过了谁 你拒绝了谁 谁签到成功和当前签到人数
 - 学生和老师都用账户设置页面改昵称 密码 学生额外有 allow_pull 开关
@@ -257,14 +260,32 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 | 层 | 类 | 干什么 |
 | --- | --- | --- |
 | controller | `TeacherActivityServlet` `AdminUserServlet` 等 | 判断登录和角色 取参数 调 service 返回 json |
-| service | `UserService` `ActivityService` `SignupService` `CheckinService` `CheckinCloseService` `NotificationService` `AdminUserService` | 业务规则 抛 `ServiceException` |
+| service | `UserService` `ActivityService` `SignupService` `CheckinService` `CheckinCloseService` `MessageService` `AdminUserService` | 业务规则 抛 `ServiceException` |
 | dao | `UserDao` `ActivityDao` `SignupDao` `CheckinSessionDao` `NotificationDao` | 只写 sql 和结果映射 |
 | model | `User` `Activity` `Signup` `CheckinSession` `Notification` | 普通实体类 字段 public |
 | util | `Db` `Json` `Sessions` `Params` `Times` | 连接 序列化 session 参数 时间 |
 
 sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 
-### 5.2 权限
+### 5.2 消息系统
+
+所有消息和弹窗统一走 `src/main/java/edu/activity/service/MessageService.java`
+别的 service 不直接拼通知 也不直接调 NotificationDao
+
+- `applySubmitted` 学生申请 给老师发 alert
+- `joined` `exited` `approved` `rejected` 报名和审核消息
+- `removedByTeacher` 老师移出学生 学生收到 alert
+- `sessionStarted` 发布签到 给没签到的人发 alert 带 openCheckin
+- `checkedIn` 学生签到成功 给老师发当前签到人数
+- `attendanceChanged` 老师改签到状态 改成签到或者缺勤都给学生发 alert
+- `autoAbsent` `sessionEnded` 签到结束自动缺勤和老师汇总
+- `list` `claimPending` 消息列表和领取离线 alert
+
+在线和离线用的是同一张 notifications 表
+alert_flag 是 1 的消息 delivered_time 为空就是还没弹 学生或者老师下次轮询就领走
+一个通知只会被一个标签页领走 不会重复弹
+
+### 5.3 权限
 
 - 没登录访问接口返回 401
 - 角色不对返回 403 页面上会跳回自己角色的首页
@@ -476,6 +497,10 @@ run.bat
 | T58 | 活动详情 | 显示活动ID和参与人昵称 |
 | T59 | 学生 老师 管理员活动列表 | 都显示活动ID 同名活动能区分 |
 | T60 | 重复执行 init.sql 和重启 run.bat | 原有账号 活动 报名 消息都还在 只补结构 没有新测试数据 |
+| T61 | 老师把学生移出名单 | 学生收到离线 alert 下次登录补弹 消息中心有移出记录 |
+| T62 | 老师强制把学生改成签到 | 学生收到 alert 内容是签到状态改成签到 |
+| T63 | 老师强制把学生改成缺勤 | 学生收到 alert 内容是缺勤 并且 openCheckin 是 1 |
+| T64 | 学生申请加入活动 老师收到 alert | 通知带 activityId 老师弹窗可以打开对应活动名单直接审批 |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -489,7 +514,8 @@ run.bat
 - init.sql 和 run.bat 每次启动只检查表结构 不会清空数据库 第二次启动会接着用上一次的数据
 - 学生默认 allow_pull 是关的 要自己在账户设置里打开老师才能直接拉人 自己报名和申请不受影响
 - 签到结束后后台每 10 秒检查一次过期签到 没签到的人自动记缺勤并给学生发 alert 给老师发汇总
-- 老师也有消息中心和 alert 申请加入的时候老师在线会弹 离线下次登录补弹
+- 老师也有消息中心和 alert 申请加入的时候老师在线会弹 弹窗上可以直接打开名单审批 离线下次登录补弹
+- 所有消息和弹窗统一在 MessageService 里发 以后加事件只改这一个文件
 - 学生 老师 管理员的活动列表都显示活动ID 因为活动名称可能重名
 - 学生活动详情显示参与人昵称
 - 老师发布活动表单默认收起 点发布活动才展开 修改活动也会展开

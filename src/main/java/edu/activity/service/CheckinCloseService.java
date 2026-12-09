@@ -15,7 +15,7 @@ public class CheckinCloseService {
     private final ActivityDao activityDao = new ActivityDao();
     private final SignupDao signupDao = new SignupDao();
     private final CheckinSessionDao sessionDao = new CheckinSessionDao();
-    private final NotificationService notificationService = new NotificationService();
+    private final MessageService messageService = new MessageService();
 
     public void closeExpired() {
         for (CheckinSession session : sessionDao.findExpiredUnclosed()) {
@@ -33,16 +33,12 @@ public class CheckinCloseService {
             List<Signup> unchecked = signupDao.listUnchecked(a.id);
             for (Signup signup : unchecked) {
                 signupDao.setCheckin(signup.id, "absent", null, "system");
-                notificationService.notify(signup.userId, "attendance", "checkin", "签到缺勤",
-                        "活动「" + a.title + "」的签到已经结束，你没有签到，被记为缺勤",
-                        a, true, false);
+                messageService.autoAbsent(a, signup);
             }
             int present = signupDao.countPresent(a.id);
             int absent = unchecked.size();
             if (present > 0 || absent > 0) {
-                notificationService.notify(a.createBy, "attendance", "checkin", "签到结束",
-                        "活动「" + a.title + "」的签到结束，已签到" + present + "人，缺勤" + absent + "人",
-                        a, false, false);
+                messageService.sessionEnded(a, present, absent);
             }
         }
     }

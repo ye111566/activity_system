@@ -100,6 +100,56 @@ async function initPage(role) {
     return currentUser;
 }
 
+//老师收到申请通知的时候用带按钮的弹窗 可以直接打开名单审批
+function showNotification(item) {
+    return new Promise(function (resolve) {
+        if (currentUser && currentUser.role === 'teacher'
+            && item.type === 'applied' && item.activityId) {
+            showReviewDialog(item, resolve);
+            return;
+        }
+        alert(item.content);
+        resolve();
+    });
+}
+
+function showReviewDialog(item, done) {
+    var mask = document.createElement('div');
+    mask.className = 'alert-mask';
+    mask.innerHTML = '<div class="alert-card">' +
+        '<h3>新的加入申请</h3>' +
+        '<p>' + esc(item.content) + '</p>' +
+        '<div class="alert-actions">' +
+        '<button id="alertReviewBtn" class="btn primary" type="button">打开名单审批</button>' +
+        '<button id="alertCloseBtn" class="btn" type="button">知道了</button>' +
+        '</div></div>';
+    document.body.appendChild(mask);
+
+    function close() {
+        if (mask.parentNode) {
+            mask.parentNode.removeChild(mask);
+        }
+        done();
+    }
+
+    document.getElementById('alertReviewBtn').addEventListener('click', function () {
+        var url = 'teacher.html?activityId=' + item.activityId + '&review=1';
+        var win = window.open(url, '_blank');
+        if (win) {
+            try {
+                win.focus();
+            } catch (e) {
+                //忽略焦点异常
+            }
+        } else {
+            location.href = url;
+            return;
+        }
+        close();
+    });
+    document.getElementById('alertCloseBtn').addEventListener('click', close);
+}
+
 //学生和老师页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
 var notificationStarted = false;
 function startNotificationPolling(pollUrl) {
@@ -125,7 +175,7 @@ function startNotificationPolling(pollUrl) {
             var openUrls = [];
             for (var i = 0; i < list.length; i++) {
                 var item = list[i];
-                alert(item.content);
+                await showNotification(item);
                 if (item.openCheckin && item.activityId) {
                     var url = 'activity.html?id=' + item.activityId + '&checkin=1';
                     if (openUrls.indexOf(url) === -1) {
@@ -160,8 +210,7 @@ function startNotificationPolling(pollUrl) {
     setTimeout(tick, 800);
 }
 
-function markNav(name) {
-    var link = document.querySelector('.nav a[data-nav="' + name + '"]');
+function markNav(name) {    var link = document.querySelector('.nav a[data-nav="' + name + '"]');
     if (link) {
         link.classList.add('active');
     }

@@ -156,7 +156,7 @@ set "CATALINA_OPTS=-Dfile.encoding=UTF-8 %CATALINA_OPTS%"
 
 echo.
 echo   地址:   http://localhost:8080/activity_system/
-echo   学生:   20260001 / 123456
+echo   学生:   自己注册或者管理员创建
 echo   管理员: admin / admin123
 echo   数据库: 127.0.0.1:%MYSQL_PORT%/activity_system
 echo   按Ctrl+C会一起停止Tomcat和MySQL
