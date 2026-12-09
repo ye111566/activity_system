@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="admin">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a href="activities.html" data-nav="activities">活动列表</a>
+            <a href="my.html" data-nav="my">我的报名</a>
+            <a href="admin.html" data-nav="admin" class="admin-only" hidden>后台管理</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>活动管理</h1>
+            <p>发布活动 查看报名名单 处理签到</p>
+        </div>
+        <button id="refreshBtn" class="btn" type="button">刷新数据</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat"><b id="statActivities">0</b><span>活动总数</span></div>
+        <div class="stat"><b id="statSignups">0</b><span>报名人次</span></div>
+        <div class="stat"><b id="statCheckins">0</b><span>签到人次</span></div>
+        <div class="stat"><b id="statRate">0%</b><span>签到率</span></div>
+    </div>
+
+    <section class="panel" id="formPanel">
+        <div class="panel-head">
+            <div>
+                <h2 id="formTitle">发布活动</h2>
+                <p>签到码不填会自动生成6位数字 报名截止时间要早于活动开始时间</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="activityForm" class="form-grid" novalidate>
+                <div class="field full">
+                    <label for="fTitle">活动名称</label>
+                    <input id="fTitle" type="text" maxlength="100" placeholder="例如 校园歌手大赛">
+                </div>
+                <div class="field">
+                    <label for="fCategory">活动类型</label>
+                    <select id="fCategory">
+                        <option value="讲座">讲座</option>
+                        <option value="文艺">文艺</option>
+                        <option value="体育">体育</option>
+                        <option value="志愿">志愿</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fLocation">活动地点</label>
+                    <input id="fLocation" type="text" maxlength="100" placeholder="例如 大学生活动中心">
+                </div>
+                <div class="field">
+                    <label for="fCapacity">人数上限</label>
+                    <input id="fCapacity" type="number" min="1" value="50">
+                </div>
+                <div class="field">
+                    <label for="fCode">签到码</label>
+                    <input id="fCode" type="text" maxlength="10" placeholder="留空自动生成">
+                </div>
+                <div class="field">
+                    <label for="fSignStart">报名开始时间</label>
+                    <input id="fSignStart" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fSignEnd">报名截止时间</label>
+                    <input id="fSignEnd" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fStart">活动开始时间</label>
+                    <input id="fStart" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fEnd">活动结束时间</label>
+                    <input id="fEnd" type="datetime-local">
+                </div>
+                <div class="field full">
+                    <label for="fDesc">活动简介</label>
+                    <textarea id="fDesc" maxlength="500" placeholder="简单介绍一下活动内容"></textarea>
+                </div>
+                <div class="form-actions full">
+                    <button id="submitBtn" class="btn primary" type="submit">发布活动</button>
+                    <button id="cancelEditBtn" class="btn" type="button" hidden>取消修改</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>活动管理</h2>
+                <p>取消以后学生就看不到这个活动了 报名记录还留着</p>
+            </div>
+        </div>
+        <div class="panel-body no-pad">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>活动名称</th>
+                        <th>类型</th>
+                        <th>活动时间</th>
+                        <th>报名人数</th>
+                        <th>签到码</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="activityRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" id="signupPanel" hidden>
+        <div class="panel-head">
+            <div>
+                <h2 id="signupTitle">报名名单</h2>
+                <p>没签到的人后面可以点补签</p>
+            </div>
+            <button id="closeSignupBtn" class="btn small" type="button">关闭</button>
+        </div>
+        <div class="panel-body no-pad">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>账号</th>
+                        <th>报名时间</th>
+                        <th>报名状态</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="signupRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-body">
+<div class="login-box">
+    <div class="login-head">
+        <img src="favicon.svg" alt="">
+        <h1>校园活动报名与签到</h1>
+    </div>
+    <p class="login-sub">学生登录后可以报名活动 活动开始后输入签到码签到</p>
+
+    <form id="loginForm" novalidate>
+        <div class="field">
+            <label for="username">用户名</label>
+            <input id="username" name="username" type="text" maxlength="32"
+                   autocomplete="username" placeholder="学号或者管理员账号" autofocus>
+        </div>
+        <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" maxlength="64"
+                   autocomplete="current-password" placeholder="请输入密码">
+        </div>
+        <p id="message" class="form-msg"></p>
+        <button id="loginBtn" class="btn primary" type="submit" style="width:100%">登录</button>
+    </form>
+
+    <div class="login-help">
+        <p>演示账号</p>
+        <p>学生 20260001 / 123456</p>
+        <p>管理员 admin / admin123</p>
+    </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

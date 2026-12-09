@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的报名 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="my">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a href="activities.html" data-nav="activities">活动列表</a>
+            <a href="my.html" data-nav="my">我的报名</a>
+            <a href="admin.html" data-nav="admin" class="admin-only" hidden>后台管理</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>我的报名</h1>
+            <p>这里可以看到报名和签到的记录</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>活动</th>
+                <th>类型</th>
+                <th>活动时间</th>
+                <th>地点</th>
+                <th>报名时间</th>
+                <th>状态</th>
+                <th>签到时间</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+        </table>
+    </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/my.js"></script>
+</body>
+</html>

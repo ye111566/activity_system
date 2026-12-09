@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活动列表 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="activities">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a href="activities.html" data-nav="activities">活动列表</a>
+            <a href="my.html" data-nav="my">我的报名</a>
+            <a href="admin.html" data-nav="admin" class="admin-only" hidden>后台管理</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>活动列表</h1>
+            <p>点进活动详情可以报名 活动开始后输入签到码签到</p>
+        </div>
+        <div class="filters">
+            <input id="keyword" type="text" placeholder="输入活动名称搜索">
+            <select id="stateFilter">
+                <option value="all">全部活动</option>
+                <option value="open">报名中</option>
+                <option value="signed">我报名的</option>
+                <option value="ended">已结束</option>
+            </select>
+        </div>
+    </div>
+    <div id="list" class="cards"></div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/activities.js"></script>
+</body>
+</html>
