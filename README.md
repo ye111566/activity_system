@@ -412,6 +412,7 @@ mvn clean package
 - 在项目目录的 `.mysql` 下初始化一个 MySQL 实例 端口 3308
 - 等 MySQL 起来以后执行 `db/init.sql` 检查数据库结构 已有数据不会被清空
 - 用 maven 打包 没装 maven 但是 target 里有 war 就直接用
+- 启动 Tomcat 之前检查 8080 和 8005 端口 被占用就提示并退出 不会启动第二个 Tomcat
 - 部署到项目下的 `.tomcat` 启动 Tomcat
 - 打开浏览器 关 Tomcat 以后会把自己启动的 MySQL 关掉
 
@@ -423,7 +424,19 @@ run.bat
 ```
 
 3308 已经有别的 MySQL 在跑的话脚本会直接复用 退出时也不会关它
-直接点窗口右上角关掉的话 MySQL 可能不会被关掉 下次运行会复用
+直接点窗口右上角关掉的话 Tomcat 和 MySQL 可能不会被关掉 下次运行会复用
+
+8080 或 8005 被占用的时候 `run.bat` 会直接提示端口被占用并退出
+这大概率是上一次的 Tomcat 还在跑 先去旧的 `run.bat` 窗口按 `Ctrl+C`
+或者手动执行一次关掉旧 Tomcat
+
+```bat
+set "CATALINA_HOME=C:\Users\Lenovo\Documents\study\java\web\apache-tomcat-9.0.123"
+set "CATALINA_BASE=C:\Users\Lenovo\Documents\study\java\web\activity_system\.tomcat"
+"%CATALINA_HOME%\bin\shutdown.bat"
+```
+
+确认端口空了再重新运行 `run.bat`
 
 ### 7.6 用 VSCode 打开
 
@@ -506,6 +519,7 @@ run.bat
 | T64 | 学生申请加入活动 老师收到 alert | 通知带 activityId 老师弹窗可以打开对应活动名单直接审批 |
 | T65 | 在线收到不跳转页面的 alert | 这一批 alert 全部弹完以后当前页刷新 没弹的离线 alert 不会丢 |
 | T66 | 同一账号开两个标签页 老师通过申请 | 只有一个标签页弹 alert 两个标签页都刷新到最新状态 |
+| T67 | 8080 被占用时运行 run.bat | 提示 8080 被占用并退出 不会启动第二个 Tomcat |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
