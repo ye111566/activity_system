@@ -19,6 +19,10 @@
 - 我的报名 查看报名和签到状态
 - 修改自己的昵称
 - 老师发布签到以后 打开的页面会在 5 秒内弹窗提示
+- 老师通过申请 发布签到 或者把签到改成缺勤的时候 在线页面会 alert 提醒
+- 如果当时不在线 下次登录会按时间顺序把没弹过的 alert 补弹出来
+- 签到相关的 alert 会新开标签页并切到对应活动的签到位置
+- 消息中心按时间显示申请 加入 审核 签到和签到状态修改记录 支持分类 排序和搜索
 - 在我的报名或者活动详情输入 4 位数字口令签到
 
 ### 老师
@@ -31,6 +35,7 @@
 - 只有活动进行中才能发布签到 可以选随机 4 位数字口令或者固定 4 位数字口令
 - 发布签到的时候可以设置持续时间 到时间自动结束 超过活动结束时间也会结束
 - 查看签到名单 能看到谁签到了 随时可以把学生改成签到或者缺勤
+- 通过学生申请时会给学生发通知
 - 活动结束以后也能改签到状态
 
 ### 管理员
@@ -66,7 +71,8 @@
 
 没有引入 JSON 库 接口返回的 JSON 是在 `Json` 类里拼字符串的
 没有引入连接池 每次请求直接 `DriverManager.getConnection`
-学生端的签到通知是页面定时请求接口实现的 没有用 WebSocket
+学生端的通知是页面每 5 秒轮询一次接口 加上数据库里的离线消息队列实现的 没有用 WebSocket
+服务端用事务保证同一个 alert 只会被一个标签页领走
 
 ## 3 目录
 
@@ -86,7 +92,8 @@ activity_system/
 │  │  ├─ ActivityServlet.java          学生活动列表和详情
 │  │  ├─ SignupServlet.java            学生报名 申请 退出 我的报名
 │  │  ├─ CheckinServlet.java           学生口令签到
-│  │  ├─ AlertServlet.java             学生签到通知
+│  │  ├─ NotificationServlet.java      学生消息列表
+│  │  ├─ PendingNotificationServlet.java 学生领取没弹过的alert
 │  │  ├─ ProfileServlet.java           学生老师改自己的昵称
 │  │  ├─ TeacherActivityServlet.java   老师活动增删改查
 │  │  ├─ TeacherCheckinServlet.java    老师发布签到
@@ -106,6 +113,7 @@ activity_system/
    ├─ activities.html           学生活动列表
    ├─ activity.html             学生活动详情 报名 申请 签到
    ├─ my.html                   学生我的报名 签到按钮
+   ├─ messages.html             学生消息中心
    ├─ teacher.html              老师端
    ├─ admin.html                管理员端
    ├─ css/style.css
@@ -167,12 +175,30 @@ create_by   varchar(32) 发布的老师
 create_time datetime
 ```
 
+`notifications` 学生消息和离线 alert
+
+```sql
+notification_id int 自增主键
+user_id         varchar(32) 收消息的学生
+activity_id     int 活动id 活动删了会变成null
+activity_title  varchar(100) 活动名称快照
+type            varchar(20) applied joined approved session checked attendance
+category        varchar(10) prepare 活动准备 checkin 活动签到
+title           varchar(100) 消息标题
+content         varchar(500) 消息内容
+alert_flag      tinyint(1) 1 表示需要弹 alert
+open_checkin    tinyint(1) 1 表示 alert 要打开签到页面
+created_time    datetime 消息时间
+delivered_time  datetime 弹过的时间 null 就是还没弹
+```
+
 ### 4.2 约束和删除规则
 
 - `signups` 的 `(activity_id, user_id)` 有唯一索引 同一个人不能重复报名
 - 取消报名只改 status 取消以后再次报名是 update 原来那一行
 - `signups.activity_id` 和 `signups.user_id` 都是级联删除 删除活动或者学生账号的时候报名记录会自动删
 - `checkin_sessions` 跟着活动级联删除 老师账号删了 他的活动 签到 报名也一起删掉
+- `notifications` 跟着学生账号级联删除 活动删了通知里的 activity_id 变成 null 消息内容还留着
 - 管理员账号不能通过接口删除或者修改
 - 活动时间只有开始和结束 开始之前算报名阶段 开始到结束算进行阶段 结束以后算结束阶段
 ### 4.3 业务规则
@@ -189,7 +215,12 @@ create_time datetime
 - 老师修改签到状态 活动进行和结束都可以 可以改成 present 或者 absent 类型是 teacher
 - 昵称 学生和老师只能改自己的 改完 session 里的用户信息也一起更新
 - 管理员改状态 直接覆盖 checkin_status 改成 present 的时候签到时间取当前时间 类型是 admin 改成 absent 的时候签到时间清空
-- 学生端每 5 秒请求一次 `api/alerts` 有新签到就 alert 弹窗 同一个签到只弹一次
+- 老师通过申请 发布签到 把某个学生改成缺勤 都会写一条通知 这几个同时 alert_flag 是 1
+- 学生端每 5 秒请求一次 `/api/notifications/pending` 服务端用事务 SELECT FOR UPDATE 把没弹过的 alert 领走 同一个 alert 只会被一个标签页拿到
+- 离线期间 alert 一直留在 notifications 里 delivered_time 是 null 下次登录以后哪个学生页面先轮询 就在哪个标签页弹
+- 多个 alert 按 created_time 和 notification_id 从早到晚返回 前端按这个顺序依次 alert
+- open_checkin 是 1 的 alert 前端会 window.open 到 activity.html?id=xxx&checkin=1 并 focus 新标签页 被浏览器拦截的时候会问要不要在当前页打开
+- 消息中心显示所有通知 不删除 分类是 prepare 活动准备和 checkin 活动签到 支持排序和模糊搜索
 - 管理员删除老师以后 这个老师的活动和签到会级联删除 页面上会有确认提示
 
 ### 4.4 演示数据
@@ -254,7 +285,8 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | GET | /api/signups | 学生 | 我的报名 带 activeSessionId |
 | POST | /api/signups | 学生 | activityId 报名或者申请 action=cancel 退出 |
 | POST | /api/checkin | 学生 | activityId code 4位口令 |
-| GET | /api/alerts | 学生 | 当前能签到的签到通知 不带口令 |
+| GET | /api/notifications | 学生 | 我的消息列表 |
+| GET | /api/notifications/pending | 学生 | 领取还没弹过的 alert 按时间从早到晚 |
 | GET | /api/teacher/activities | 老师 | 自己发布的活动 带签到口令 |
 | POST | /api/teacher/activities | 老师 | action=save 新增修改 action=delete 删除 |
 | GET | /api/teacher/students | 老师 | activityId 可以加入名单的学生 |
@@ -373,10 +405,10 @@ run.bat
 | T03 | 注册时选 admin | 400 ROLE_INVALID |
 | T04 | 学生 老师 管理员分别登录 | 角色都返回正确 |
 | T05 | 学生查活动列表 | 7 个活动 详情带签到状态和签到截止时间 |
-| T06 | 学生查签到通知 | 返回 2 个进行中的签到 不带口令 |
+| T06 | 学生查消息列表 | 返回种子消息 按时间倒序 带分类 |
 | T07 | 学生输错口令 | 400 BAD_CODE |
 | T08 | 学生输 1234 签到 | 成功 再签一次 ALREADY_CHECKED |
-| T09 | 签到后再查通知 | 已签到的那个签到不再返回 |
+| T09 | 同一批 alert 领两次 | 第一次返回 第二次空 不会重复弹 |
 | T10 | 取消报名再重新报名 | 都成功 状态正确 |
 | T11 | 报名已截止的活动 报名已满的活动 | SIGNUP_CLOSED FULL |
 | T12 | 学生访问老师接口 管理员接口 | 都是 403 |
@@ -406,10 +438,17 @@ run.bat
 | T36 | 老师改进行中的活动 删除进行中的活动 | 都返回 403 |
 | T37 | 报名阶段发布签到 进行阶段发布 | 报名阶段 CHECKIN_CLOSED 进行阶段成功 |
 | T38 | 活动结束以后老师改签到状态 | 还能改成签到或者缺勤 |
-| T39 | 活动结束以后学生签到 看通知 发布签到 | 签到和发布都被拒 通知里不再出现这个活动 |
+| T39 | 活动结束以后学生签到 发布签到 | 签到和发布都被拒 提醒里也不会再出现这个活动 |
 | T40 | 签到持续时间超过活动剩余时间 | 签到结束时间被截断到活动结束时间 |
 | T41 | 老师把加入方式从需要审核改成直接报名 再改回来 | 成功 学生申请状态跟着变 |
-| T42 | 活动卡片整体点击 | 卡片是 a 标签 带 点击查看详情 提示
+| T42 | 活动卡片整体点击 | 卡片是 a 标签 带 点击查看详情 提示 |
+| T43 | 学生离线时老师通过申请 下次登录 | 登录后领到申请通过 alert 消息中心也有记录 |
+| T44 | 离线时同时有通过申请和缺勤 alert | 按时间从早到晚返回 通过在前 缺勤在后 |
+| T45 | 两个标签页同时领 alert | 只有一个标签页能领到 第二个返回空 |
+| T46 | 老师发布签到 | 已报名没签到的人收到 alert openCheckin 是 true 已签到的人不收 |
+| T47 | 老师把学生改成缺勤 | 收到 alert 提示重新签到 openCheckin 是 true |
+| T48 | 学生签到成功 | 消息中心出现 签到成功 分类是活动签到 |
+| T49 | 消息分类 排序 搜索 | 活动准备 活动签到 全部筛选 从新到旧 从旧到新 模糊搜索都能用 |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -419,7 +458,10 @@ run.bat
 - 密码明文存的 只是课程演示 真实项目要加盐哈希
 - 注册允许任何人选老师 真实项目应该加管理员审核
 - 没有连接池 每个请求新建连接
-- 学生签到通知是 5 秒轮询 不是实时推送 页面关闭就收不到
+- 学生通知是 5 秒轮询 不是实时推送 页面关闭就收不到 下次登录会补弹离线 alert
+- alert 的标签页是第一个轮询到这条通知的学生页面 多个标签页同时在线时只会有一个弹
+- 签到 alert 会尝试新开标签页并切过去 浏览器拦截弹窗的时候会退化成确认框 由用户决定是否在当前页打开
+- 消息中心只读 不提供删除和已读未读
 - 活动阶段是按开始时间和结束时间算的 没有单独的报名截止字段
 - 学生加入退出只能在报名阶段 活动一开始名单就锁死
 - 老师删除活动只能在报名阶段 管理员可以删除任何阶段的活动

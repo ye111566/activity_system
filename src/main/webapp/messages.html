@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>消息 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="messages">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a href="activities.html" data-nav="activities">活动列表</a>
+            <a href="my.html" data-nav="my">我的报名</a>
+            <a href="messages.html" data-nav="messages">消息</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="nicknameBtn" class="link-btn" type="button">修改昵称</button>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>消息</h1>
+            <p>申请 加入 审核 签到 都会记在这里</p>
+        </div>
+        <div class="filters">
+            <select id="categoryFilter" aria-label="消息分类">
+                <option value="all">全部消息</option>
+                <option value="prepare">活动准备</option>
+                <option value="checkin">活动签到</option>
+            </select>
+            <select id="sortFilter" aria-label="排序方式">
+                <option value="desc">从新到旧</option>
+                <option value="asc">从旧到新</option>
+            </select>
+            <input id="keyword" type="text" placeholder="搜索消息内容">
+        </div>
+    </div>
+
+    <p id="messageCount" class="tip-text"></p>
+    <div id="messageList" class="message-list"></div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/messages.js"></script>
+</body>
+</html>

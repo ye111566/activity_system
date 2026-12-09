@@ -85,38 +85,49 @@ async function initPage(role) {
         nameBox.textContent = currentUser.realName;
     }
     if (currentUser.role === 'student') {
-        startAlertPolling();
+        startNotificationPolling();
     }
     return currentUser;
 }
 
-//学生页面每5秒问一次有没有新签到 只弹一次
-var alertStarted = false;
-function startAlertPolling() {
-    if (alertStarted) {
+//学生页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
+var notificationStarted = false;
+function startNotificationPolling() {
+    if (notificationStarted) {
         return;
     }
-    alertStarted = true;
-    var seenKey = 'checkinSeen_' + (currentUser ? currentUser.userId : 'guest');
-    var seen = [];
-    try {
-        seen = JSON.parse(sessionStorage.getItem(seenKey) || '[]');
-    } catch (e) {
-        seen = [];
-    }
+    notificationStarted = true;
     async function tick() {
-        var result = await apiGet('api/alerts');
+        var result = await apiGet('api/notifications/pending');
         if (result.status === 401 || result.status === 403) {
             return;
         }
         if (result.body.code === 'SUCCESS') {
-            (result.body.data || []).forEach(function (item) {
-                if (seen.indexOf(item.sessionId) === -1) {
-                    seen.push(item.sessionId);
-                    sessionStorage.setItem(seenKey, JSON.stringify(seen));
-                    alert('收到了来自' + item.activityTitle + '活动签到，请到我的报名里签到');
+            var list = result.body.data || [];
+            var openUrls = [];
+            for (var i = 0; i < list.length; i++) {
+                var item = list[i];
+                alert(item.content);
+                if (item.openCheckin && item.activityId) {
+                    var url = 'activity.html?id=' + item.activityId + '&checkin=1';
+                    if (openUrls.indexOf(url) === -1) {
+                        openUrls.push(url);
+                    }
                 }
-            });
+            }
+            for (var j = 0; j < openUrls.length; j++) {
+                var win = window.open(openUrls[j], '_blank');
+                if (win) {
+                    try {
+                        win.focus();
+                    } catch (e) {
+                        //有些浏览器不允许从后台标签页抢焦点 忽略
+                    }
+                } else if (confirm('浏览器拦截了新标签页，要直接打开签到页面吗')) {
+                    location.href = openUrls[j];
+                    return;
+                }
+            }
         }
         setTimeout(tick, 5000);
     }

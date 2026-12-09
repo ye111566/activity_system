@@ -136,6 +136,24 @@
             '<div class="actions" id="actions"></div>' +
             '</article>';
         renderActions(a);
+        focusCheckinFromAlert();
+    }
+
+    //从alert打开的签到标签页 自动滚到签到区并聚焦输入框
+    function focusCheckinFromAlert() {
+        if (new URLSearchParams(location.search).get('checkin') !== '1') {
+            return;
+        }
+        var box = document.getElementById('actions');
+        if (box) {
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        setTimeout(function () {
+            var input = document.getElementById('codeInput');
+            if (input) {
+                input.focus();
+            }
+        }, 300);
     }
 
     async function load() {

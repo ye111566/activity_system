@@ -164,6 +164,7 @@ textarea {
 
 .filters {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -760,6 +761,57 @@ td.wrap {
     margin-bottom: 14px;
     color: var(--muted);
     font-size: 13px;
+}
+
+.message-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message-item {
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.message-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.message-time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.message-item h3 {
+    margin: 8px 0 4px;
+    font-size: 15px;
+}
+
+.message-item p {
+    color: #4c5a52;
+    font-size: 13px;
+}
+
+.message-foot {
+    margin-top: 8px;
+    font-size: 12.5px;
+}
+
+.badge.prepare {
+    background: #eef2ff;
+    color: #3b5bdb;
+}
+
+.badge.checkin {
+    background: var(--main-soft);
+    color: var(--main);
 }
 
 @media (max-width: 760px) {
