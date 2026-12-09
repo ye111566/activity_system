@@ -152,14 +152,61 @@ function showReviewDialog(item, done) {
     });
 }
 
-//学生和老师页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
-//同一个账号开多个标签页的时候 用 Web Locks 只让一个标签页轮询和刷新
+//同一账号开多个标签页时 只有抢到 Web Locks 的标签页弹 alert
+//弹完以后用 BroadcastChannel 通知所有标签页一起刷新
 var notificationStarted = false;
+var refreshChannel = null;
+var refreshScheduled = false;
+
+function setupRefreshChannel() {
+    if (refreshChannel) {
+        return;
+    }
+    if (window.BroadcastChannel) {
+        refreshChannel = new BroadcastChannel('activity-refresh-' + currentUser.userId);
+        refreshChannel.onmessage = function (event) {
+            if (event.data && event.data.type === 'refresh') {
+                reloadPageOnce();
+            }
+        };
+        return;
+    }
+    window.addEventListener('storage', function (event) {
+        if (event.key === 'activity-refresh-' + currentUser.userId && event.newValue) {
+            reloadPageOnce();
+        }
+    });
+}
+
+function reloadPageOnce() {
+    if (refreshScheduled) {
+        return;
+    }
+    refreshScheduled = true;
+    setTimeout(function () {
+        location.reload();
+    }, 200);
+}
+
+function broadcastRefresh() {
+    if (refreshChannel) {
+        refreshChannel.postMessage({ type: 'refresh' });
+    } else {
+        try {
+            localStorage.setItem('activity-refresh-' + currentUser.userId,
+                Date.now() + ':' + Math.random());
+        } catch (e) {
+            //浏览器禁用了本地存储就不广播 当前标签页自己刷新
+        }
+    }
+}
+
 function startNotificationPolling(pollUrl) {
     if (notificationStarted) {
         return;
     }
     notificationStarted = true;
+    setupRefreshChannel();
     var loopStarted = false;
     function runLoop() {
         if (loopStarted) {
@@ -202,15 +249,11 @@ function startNotificationLoop(pollUrl) {
             var list = result.body.data || [];
             var openUrls = [];
             var hadAlert = false;
-            var openedOtherPage = false;
             for (var i = 0; i < list.length; i++) {
                 var item = list[i];
                 hadAlert = true;
-                //先把这个标签页领到的弹窗全部弹完 再决定要不要刷新
-                var opened = await showNotification(item);
-                if (opened) {
-                    openedOtherPage = true;
-                }
+                //先把这个标签页领到的弹窗全部弹完 再广播刷新
+                await showNotification(item);
                 if (item.openCheckin && item.activityId) {
                     var url = 'activity.html?id=' + item.activityId + '&checkin=1';
                     if (openUrls.indexOf(url) === -1) {
@@ -221,7 +264,6 @@ function startNotificationLoop(pollUrl) {
             for (var j = 0; j < openUrls.length; j++) {
                 var win = window.open(openUrls[j], '_blank');
                 if (win) {
-                    openedOtherPage = true;
                     try {
                         win.focus();
                     } catch (e) {
@@ -232,12 +274,10 @@ function startNotificationLoop(pollUrl) {
                     return;
                 }
             }
-            //不是跳转其他页面的 alert 处理完以后刷新当前页 让报名和签到数据立刻更新
-            //刷新放在所有弹窗之后 不会把还没弹出来的 alert 刷掉
-            if (hadAlert && !openedOtherPage) {
-                setTimeout(function () {
-                    location.reload();
-                }, 300);
+            //这一批弹窗全部弹完 通知所有标签页刷新 自己最后也刷新
+            if (hadAlert) {
+                broadcastRefresh();
+                reloadPageOnce();
                 return;
             }
         }
