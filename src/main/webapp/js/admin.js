@@ -1,147 +1,184 @@
 (function () {
-    var form = document.getElementById('activityForm');
-    var formPanel = document.getElementById('formPanel');
-    var formTitle = document.getElementById('formTitle');
-    var submitBtn = document.getElementById('submitBtn');
-    var cancelEditBtn = document.getElementById('cancelEditBtn');
-    var fTitle = document.getElementById('fTitle');
-    var fCategory = document.getElementById('fCategory');
-    var fLocation = document.getElementById('fLocation');
-    var fCapacity = document.getElementById('fCapacity');
-    var fCode = document.getElementById('fCode');
-    var fSignStart = document.getElementById('fSignStart');
-    var fSignEnd = document.getElementById('fSignEnd');
-    var fStart = document.getElementById('fStart');
-    var fEnd = document.getElementById('fEnd');
-    var fDesc = document.getElementById('fDesc');
+    var userForm = document.getElementById('userForm');
+    var userFormTitle = document.getElementById('userFormTitle');
+    var uUsername = document.getElementById('uUsername');
+    var uPassword = document.getElementById('uPassword');
+    var uRole = document.getElementById('uRole');
+    var uRealName = document.getElementById('uRealName');
+    var userSubmitBtn = document.getElementById('userSubmitBtn');
+    var cancelUserEditBtn = document.getElementById('cancelUserEditBtn');
+    var userRows = document.getElementById('userRows');
 
     var activityRows = document.getElementById('activityRows');
-    var signupPanel = document.getElementById('signupPanel');
-    var signupRows = document.getElementById('signupRows');
-    var signupTitle = document.getElementById('signupTitle');
+    var attendeePanel = document.getElementById('attendeePanel');
+    var attendeeTitle = document.getElementById('attendeeTitle');
+    var attendeeRows = document.getElementById('attendeeRows');
 
+    var editingUser = null;
     var activities = [];
-    var editingId = 0;
-    var currentActivityId = 0;
+    var attendeeActivityId = 0;
 
-    function adminState(a) {
-        var now = new Date();
-        if (a.status === 'cancelled') {
-            return '已取消';
+    function roleText(role) {
+        if (role === 'teacher') {
+            return '老师';
         }
-        if (a.ended) {
-            return '已结束';
+        if (role === 'admin') {
+            return '管理员';
         }
-        if (now >= parseTime(a.startTime) && now <= parseTime(a.endTime)) {
-            return '进行中';
-        }
-        if (now < parseTime(a.signStart)) {
-            return '未开始';
-        }
-        if (now <= parseTime(a.signEnd)) {
-            return '报名中';
-        }
-        return '报名已截止';
+        return '学生';
     }
 
-    function stateBadge(state) {
-        if (state === '报名中' || state === '进行中') {
-            return 'badge open';
+    function renderUsers(list) {
+        if (list.length === 0) {
+            userRows.innerHTML = '<tr><td colspan="5">还没有学生或者老师账号</td></tr>';
+            return;
         }
-        if (state === '已取消') {
-            return 'badge cancel';
-        }
-        return 'badge';
+        userRows.innerHTML = list.map(function (u) {
+            return '<tr>' +
+                '<td>' + esc(u.username) + '</td>' +
+                '<td>' + esc(u.realName) + '</td>' +
+                '<td>' + roleText(u.role) + '</td>' +
+                '<td>' + formatTime(u.createTime) + '</td>' +
+                '<td><div class="list-actions">' +
+                '<button class="btn small" data-act="edit-user" data-user="' + esc(u.username) + '">修改</button>' +
+                '<button class="btn small danger" data-act="delete-user" data-user="' + esc(u.username) + '">删除</button>' +
+                '</div></td>' +
+                '</tr>';
+        }).join('');
     }
+
+    async function loadUsers() {
+        var result = await apiGet('api/admin/users');
+        if (result.status === 401 || result.status === 403) {
+            location.replace('index.html');
+            return;
+        }
+        if (result.body.code !== 'SUCCESS') {
+            toast(result.body.message || '加载账号失败', true);
+            return;
+        }
+        renderUsers(result.body.data || []);
+    }
+
+    function resetUserForm() {
+        editingUser = null;
+        userForm.reset();
+        uUsername.disabled = false;
+        uRole.disabled = false;
+        uPassword.placeholder = '4到32位';
+        userFormTitle.textContent = '新建账号';
+        userSubmitBtn.textContent = '创建账号';
+        cancelUserEditBtn.hidden = true;
+    }
+
+    function editUser(username) {
+        var found = null;
+        apiGet('api/admin/users').then(function (result) {
+            if (result.body.code !== 'SUCCESS') {
+                return;
+            }
+            (result.body.data || []).forEach(function (u) {
+                if (u.username === username) {
+                    found = u;
+                }
+            });
+            if (!found) {
+                return;
+            }
+            editingUser = found.username;
+            uUsername.value = found.username;
+            uUsername.disabled = true;
+            uPassword.value = '';
+            uPassword.placeholder = '留空就不修改密码';
+            uRole.value = found.role;
+            uRole.disabled = true;
+            uRealName.value = found.realName;
+            userFormTitle.textContent = '修改账号 ' + found.username;
+            userSubmitBtn.textContent = '保存修改';
+            cancelUserEditBtn.hidden = false;
+            document.getElementById('users').scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    async function deleteUser(username) {
+        if (!confirm('确定删除账号 ' + username + ' 吗 老师删除以后他的活动和报名记录也会一起删掉')) {
+            return;
+        }
+        var result = await apiPost('api/admin/users', { action: 'delete', username: username });
+        if (result.body.code === 'SUCCESS') {
+            toast('账号已删除');
+            loadUsers();
+            loadActivities();
+        } else {
+            toast(result.body.message || '删除失败', true);
+        }
+    }
+
+    userForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var data = {
+            action: editingUser ? 'update' : 'create',
+            username: uUsername.value.trim(),
+            password: uPassword.value,
+            role: uRole.value,
+            realName: uRealName.value.trim()
+        };
+        if (!data.username) {
+            toast('账号不能为空', true);
+            return;
+        }
+        if (!editingUser && (!data.password || !data.role)) {
+            toast('新建账号要填密码和类型', true);
+            return;
+        }
+        userSubmitBtn.disabled = true;
+        var result = await apiPost('api/admin/users', data);
+        userSubmitBtn.disabled = false;
+        if (result.body.code === 'SUCCESS') {
+            toast(result.body.message);
+            resetUserForm();
+            loadUsers();
+        } else {
+            toast(result.body.message || '保存失败', true);
+        }
+    });
+
+    userRows.addEventListener('click', function (event) {
+        var btn = event.target.closest('button[data-act]');
+        if (!btn) {
+            return;
+        }
+        var username = btn.getAttribute('data-user');
+        if (btn.getAttribute('data-act') === 'edit-user') {
+            editUser(username);
+        } else {
+            deleteUser(username);
+        }
+    });
 
     function renderActivities() {
         if (activities.length === 0) {
-            activityRows.innerHTML = '<tr><td colspan="7">还没有活动</td></tr>';
+            activityRows.innerHTML = '<tr><td colspan="5">还没有活动</td></tr>';
             return;
         }
         activityRows.innerHTML = activities.map(function (a) {
-            var state = adminState(a);
-            var buttons = '<button class="btn small" data-act="signups" data-id="' + a.id + '">名单</button>';
-            if (a.status !== 'cancelled') {
-                buttons += '<button class="btn small" data-act="edit" data-id="' + a.id + '">编辑</button>';
-                buttons += '<button class="btn small danger" data-act="cancel" data-id="' + a.id + '">取消</button>';
-            }
             return '<tr>' +
                 '<td class="wrap">' + esc(a.title) + '</td>' +
-                '<td>' + esc(a.category) + '</td>' +
+                '<td>' + esc(a.teacherName || '-') + '</td>' +
                 '<td>' + formatTime(a.startTime) + ' 到 ' + formatTime(a.endTime) + '</td>' +
-                '<td>' + a.signupCount + ' / ' + a.capacity + '</td>' +
-                '<td>' + esc(a.signCode) + '</td>' +
-                '<td><span class="' + stateBadge(state) + '">' + state + '</span></td>' +
-                '<td><div class="list-actions">' + buttons + '</div></td>' +
+                '<td>' + a.signupCount + ' / ' + a.presentCount + '</td>' +
+                '<td><div class="list-actions">' +
+                '<button class="btn small" data-act="attendees" data-id="' + a.id + '">名单</button>' +
+                '<button class="btn small danger" data-act="delete-activity" data-id="' + a.id + '">删除</button>' +
+                '</div></td>' +
                 '</tr>';
         }).join('');
-    }
-
-    function renderSignups(list) {
-        if (list.length === 0) {
-            signupRows.innerHTML = '<tr><td colspan="7">这个活动还没有人报名</td></tr>';
-            return;
-        }
-        signupRows.innerHTML = list.map(function (s) {
-            var state = '已报名';
-            var cls = 'badge open';
-            if (s.status === 'cancelled') {
-                state = '已取消报名';
-                cls = 'badge cancel';
-            } else if (s.activityStatus === 'cancelled') {
-                state = '活动已取消';
-                cls = 'badge cancel';
-            } else if (s.checkinTime) {
-                state = '已签到';
-            } else if (parseTime(s.endTime) < new Date()) {
-                state = '未签到';
-                cls = 'badge cancel';
-            }
-            var type = s.checkinType === 'code' ? '签到码' : (s.checkinType === 'admin' ? '后台补签' : '-');
-            var action = '';
-            if (s.status === 'signed' && !s.checkinTime && s.activityStatus !== 'cancelled') {
-                action = '<button class="btn small" data-act="checkin" data-user="' + esc(s.username) + '">补签</button>';
-            }
-            return '<tr>' +
-                '<td>' + esc(s.realName) + '</td>' +
-                '<td>' + esc(s.username) + '</td>' +
-                '<td>' + formatTime(s.signTime) + '</td>' +
-                '<td><span class="' + cls + '">' + state + '</span></td>' +
-                '<td>' + formatTime(s.checkinTime) + '</td>' +
-                '<td>' + type + '</td>' +
-                '<td>' + action + '</td>' +
-                '</tr>';
-        }).join('');
-    }
-
-    async function loadStats() {
-        var result = await apiGet('api/admin/stats');
-        if (result.body.code !== 'SUCCESS') {
-            return;
-        }
-        var list = result.body.data || [];
-        var signupTotal = 0;
-        var checkinTotal = 0;
-        list.forEach(function (item) {
-            signupTotal += item.signupCount;
-            checkinTotal += item.checkinCount;
-        });
-        document.getElementById('statActivities').textContent = list.length;
-        document.getElementById('statSignups').textContent = signupTotal;
-        document.getElementById('statCheckins').textContent = checkinTotal;
-        document.getElementById('statRate').textContent =
-            signupTotal === 0 ? '0%' : Math.round(checkinTotal * 100 / signupTotal) + '%';
     }
 
     async function loadActivities() {
         var result = await apiGet('api/admin/activities');
-        if (result.status === 401) {
+        if (result.status === 401 || result.status === 403) {
             location.replace('index.html');
-            return;
-        }
-        if (result.status === 403) {
-            location.replace('activities.html');
             return;
         }
         if (result.body.code !== 'SUCCESS') {
@@ -152,101 +189,57 @@
         renderActivities();
     }
 
-    async function loadSignups(activityId) {
-        var result = await apiGet('api/admin/signups?activityId=' + activityId);
-        if (result.body.code !== 'SUCCESS') {
-            signupRows.innerHTML = '<tr><td colspan="7">' + esc(result.body.message || '加载失败') + '</td></tr>';
-            return;
-        }
-        renderSignups(result.body.data || []);
-    }
-
-    function loadAll() {
-        loadStats();
-        loadActivities();
-    }
-
-    function fillForm(a) {
-        editingId = a.id;
-        fTitle.value = a.title;
-        fCategory.value = a.category;
-        fLocation.value = a.location;
-        fCapacity.value = a.capacity;
-        fCode.value = a.signCode;
-        fSignStart.value = toInputTime(a.signStart);
-        fSignEnd.value = toInputTime(a.signEnd);
-        fStart.value = toInputTime(a.startTime);
-        fEnd.value = toInputTime(a.endTime);
-        fDesc.value = a.description;
-        formTitle.textContent = '修改活动';
-        submitBtn.textContent = '保存修改';
-        cancelEditBtn.hidden = false;
-        formPanel.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function resetForm() {
-        editingId = 0;
-        form.reset();
-        fCapacity.value = 50;
-        formTitle.textContent = '发布活动';
-        submitBtn.textContent = '发布活动';
-        cancelEditBtn.hidden = true;
-    }
-
     function findActivity(id) {
         return activities.filter(function (a) {
             return a.id === id;
         })[0];
     }
 
-    async function cancelActivity(a) {
-        if (!confirm('确定取消活动「' + a.title + '」吗')) {
-            return;
-        }
-        var result = await apiPost('api/admin/activities', { action: 'cancel', id: a.id });
-        if (result.body.code === 'SUCCESS') {
-            toast('活动已取消');
-            if (currentActivityId === a.id) {
-                signupPanel.hidden = true;
-            }
-            loadAll();
-        } else {
-            toast(result.body.message || '取消失败', true);
-        }
+    async function openAttendees(a) {
+        attendeeActivityId = a.id;
+        attendeePanel.hidden = false;
+        attendeeTitle.textContent = a.title + ' 的报名名单';
+        await loadAttendees();
+        attendeePanel.scrollIntoView({ behavior: 'smooth' });
     }
 
-    form.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        var data = {
-            action: 'save',
-            id: editingId,
-            title: fTitle.value.trim(),
-            category: fCategory.value,
-            location: fLocation.value.trim(),
-            capacity: fCapacity.value,
-            signCode: fCode.value.trim(),
-            description: fDesc.value.trim(),
-            signStart: fSignStart.value,
-            signEnd: fSignEnd.value,
-            startTime: fStart.value,
-            endTime: fEnd.value
-        };
-        if (!data.title || !data.location || !data.signStart || !data.signEnd
-            || !data.startTime || !data.endTime) {
-            toast('请把活动名称 地点和时间填完', true);
+    async function loadAttendees() {
+        var result = await apiGet('api/admin/signups?activityId=' + attendeeActivityId);
+        if (result.body.code !== 'SUCCESS') {
+            attendeeRows.innerHTML = '<tr><td colspan="7">' + esc(result.body.message || '加载失败') + '</td></tr>';
             return;
         }
-        submitBtn.disabled = true;
-        var result = await apiPost('api/admin/activities', data);
-        submitBtn.disabled = false;
-        if (result.body.code === 'SUCCESS') {
-            toast(result.body.message);
-            resetForm();
-            loadAll();
-        } else {
-            toast(result.body.message || '保存失败', true);
+        renderAttendees(result.body.data || []);
+    }
+
+    function renderAttendees(list) {
+        if (list.length === 0) {
+            attendeeRows.innerHTML = '<tr><td colspan="7">还没有人报名</td></tr>';
+            return;
         }
-    });
+        attendeeRows.innerHTML = list.map(function (s) {
+            var checkin = checkinText(s);
+            var type = s.checkinType === 'code' ? '口令签到'
+                : (s.checkinType === 'teacher' ? '老师补签'
+                    : (s.checkinType === 'admin' ? '管理员修改' : '-'));
+            var buttons = '';
+            if (s.status === 'signed') {
+                buttons = '<button class="btn small" data-act="set" data-user="' + esc(s.username)
+                    + '" data-status="present">设为签到</button>' +
+                    '<button class="btn small danger" data-act="set" data-user="' + esc(s.username)
+                    + '" data-status="absent">设为缺勤</button>';
+            }
+            return '<tr>' +
+                '<td>' + esc(s.realName) + '</td>' +
+                '<td>' + esc(s.username) + '</td>' +
+                '<td>' + (s.status === 'signed' ? '已报名' : '已取消') + '</td>' +
+                '<td><span class="' + statusClass(checkin) + '">' + checkin + '</span></td>' +
+                '<td>' + formatTime(s.checkinTime) + '</td>' +
+                '<td>' + type + '</td>' +
+                '<td><div class="list-actions">' + buttons + '</div></td>' +
+                '</tr>';
+        }).join('');
+    }
 
     activityRows.addEventListener('click', function (event) {
         var btn = event.target.closest('button[data-act]');
@@ -258,52 +251,63 @@
         if (!a) {
             return;
         }
-        var act = btn.getAttribute('data-act');
-        if (act === 'edit') {
-            fillForm(a);
-        } else if (act === 'cancel') {
-            cancelActivity(a);
-        } else if (act === 'signups') {
-            currentActivityId = a.id;
-            signupTitle.textContent = a.title + ' 的报名名单';
-            signupPanel.hidden = false;
-            loadSignups(a.id);
-            signupPanel.scrollIntoView({ behavior: 'smooth' });
+        if (btn.getAttribute('data-act') === 'attendees') {
+            openAttendees(a);
+        } else {
+            deleteActivity(a);
         }
     });
 
-    signupRows.addEventListener('click', async function (event) {
-        var btn = event.target.closest('button[data-act="checkin"]');
+    async function deleteActivity(a) {
+        if (!confirm('确定删除活动「' + a.title + '」吗 报名和签到记录也会一起删掉')) {
+            return;
+        }
+        var result = await apiPost('api/admin/activities', { action: 'delete', id: a.id });
+        if (result.body.code === 'SUCCESS') {
+            toast('活动已删除');
+            if (attendeeActivityId === a.id) {
+                attendeePanel.hidden = true;
+            }
+            loadActivities();
+        } else {
+            toast(result.body.message || '删除失败', true);
+        }
+    }
+
+    attendeeRows.addEventListener('click', async function (event) {
+        var btn = event.target.closest('button[data-act="set"]');
         if (!btn) {
             return;
         }
-        var username = btn.getAttribute('data-user');
         btn.disabled = true;
         var result = await apiPost('api/admin/signups', {
-            activityId: currentActivityId,
-            username: username
+            activityId: attendeeActivityId,
+            username: btn.getAttribute('data-user'),
+            status: btn.getAttribute('data-status')
         });
         if (result.body.code === 'SUCCESS') {
-            toast('补签成功');
-            loadSignups(currentActivityId);
-            loadAll();
+            toast('签到状态已修改');
+            loadAttendees();
+            loadActivities();
         } else {
-            toast(result.body.message || '补签失败', true);
+            toast(result.body.message || '修改失败', true);
             btn.disabled = false;
         }
     });
 
-    cancelEditBtn.addEventListener('click', resetForm);
-
-    document.getElementById('closeSignupBtn').addEventListener('click', function () {
-        signupPanel.hidden = true;
+    cancelUserEditBtn.addEventListener('click', resetUserForm);
+    document.getElementById('refreshBtn').addEventListener('click', function () {
+        loadUsers();
+        loadActivities();
+    });
+    document.getElementById('closeAttendeeBtn').addEventListener('click', function () {
+        attendeePanel.hidden = true;
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadAll);
-
-    initPage(true).then(function (user) {
+    initPage('admin').then(function (user) {
         if (user) {
-            loadAll();
+            loadUsers();
+            loadActivities();
         }
     });
 })();

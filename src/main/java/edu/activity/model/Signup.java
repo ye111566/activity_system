@@ -9,6 +9,7 @@ public class Signup {
     public String username;
     public LocalDateTime signTime;
     public String status;
+    public String checkinStatus;
     public LocalDateTime checkinTime;
     public String checkinType;
 
@@ -18,8 +19,11 @@ public class Signup {
     public String location;
     public LocalDateTime startTime;
     public LocalDateTime endTime;
-    public String activityStatus;
 
-    //管理员看名单时带出的姓名
+    //管理员或老师看名单时带出的姓名
     public String realName;
+
+    //学生看自己的报名时带出的签到信息
+    public Integer activeSessionId;
+    public LocalDateTime activeSessionEnd;
 }

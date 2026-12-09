@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的活动 - 校园活动报名与签到系统</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-nav="teacher">
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="logo" href="teacher.html"><img src="favicon.svg" alt="">校园活动</a>
+        <nav class="nav">
+            <a href="teacher.html" data-nav="teacher">我的活动</a>
+        </nav>
+        <div class="user">
+            <span id="userName"></span>
+            <button id="logoutBtn" class="link-btn" type="button">退出</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>我的活动</h1>
+            <p>只能创建 修改 删除自己发布的活动</p>
+        </div>
+        <button id="refreshBtn" class="btn" type="button">刷新</button>
+    </div>
+
+    <section class="panel" id="formPanel">
+        <div class="panel-head">
+            <div>
+                <h2 id="formTitle">发布活动</h2>
+                <p>报名截止时间要早于活动开始时间</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="activityForm" class="form-grid" novalidate>
+                <div class="field full">
+                    <label for="fTitle">活动名称</label>
+                    <input id="fTitle" type="text" maxlength="100" placeholder="例如 校园歌手大赛">
+                </div>
+                <div class="field">
+                    <label for="fCategory">活动类型</label>
+                    <select id="fCategory">
+                        <option value="讲座">讲座</option>
+                        <option value="文艺">文艺</option>
+                        <option value="体育">体育</option>
+                        <option value="志愿">志愿</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fLocation">活动地点</label>
+                    <input id="fLocation" type="text" maxlength="100" placeholder="例如 大学生活动中心">
+                </div>
+                <div class="field">
+                    <label for="fCapacity">人数上限</label>
+                    <input id="fCapacity" type="number" min="1" value="50">
+                </div>
+                <div class="field">
+                    <label for="fSignStart">报名开始时间</label>
+                    <input id="fSignStart" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fSignEnd">报名截止时间</label>
+                    <input id="fSignEnd" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fStart">活动开始时间</label>
+                    <input id="fStart" type="datetime-local">
+                </div>
+                <div class="field">
+                    <label for="fEnd">活动结束时间</label>
+                    <input id="fEnd" type="datetime-local">
+                </div>
+                <div class="field full">
+                    <label for="fDesc">活动简介</label>
+                    <textarea id="fDesc" maxlength="500" placeholder="简单介绍一下活动内容"></textarea>
+                </div>
+                <div class="form-actions full">
+                    <button id="submitBtn" class="btn primary" type="submit">发布活动</button>
+                    <button id="cancelEditBtn" class="btn" type="button" hidden>取消修改</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>活动列表</h2>
+                <p>发布签到以后所有报名这个活动的学生都会收到弹窗</p>
+            </div>
+        </div>
+        <div class="panel-body no-pad">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>活动名称</th>
+                        <th>类型</th>
+                        <th>活动时间</th>
+                        <th>报名 / 签到</th>
+                        <th>签到状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="activityRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" id="checkinPanel" hidden>
+        <div class="panel-head">
+            <div>
+                <h2 id="checkinTitle">发布签到</h2>
+                <p>口令4位数字 持续时间内学生可以签到</p>
+            </div>
+            <button id="closeCheckinBtn" class="btn small" type="button">关闭</button>
+        </div>
+        <div class="panel-body">
+            <div id="sessionInfo" class="session-box" hidden>
+                <p>当前签到口令 <b id="sessionCode"></b></p>
+                <p>到 <span id="sessionEnd"></span> 结束 学生端已经收到通知</p>
+            </div>
+            <form id="checkinForm" class="form-grid" novalidate>
+                <div class="field">
+                    <label for="codeMode">口令方式</label>
+                    <select id="codeMode">
+                        <option value="random">随机4位数字</option>
+                        <option value="fixed">固定4位数字</option>
+                    </select>
+                </div>
+                <div class="field" id="fixedCodeField" hidden>
+                    <label for="fixedCode">固定口令</label>
+                    <input id="fixedCode" type="text" maxlength="4" inputmode="numeric" placeholder="4位数字">
+                </div>
+                <div class="field">
+                    <label for="minutes">签到持续时间</label>
+                    <input id="minutes" type="number" min="1" max="180" value="30">
+                    <p class="field-hint">单位分钟 最多180</p>
+                </div>
+                <div class="form-actions full">
+                    <button id="publishBtn" class="btn primary" type="submit">发布签到</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel" id="attendeePanel" hidden>
+        <div class="panel-head">
+            <div>
+                <h2 id="attendeeTitle">报名名单</h2>
+                <p>没签到的人可以在后面点补签</p>
+            </div>
+            <button id="closeAttendeeBtn" class="btn small" type="button">关闭</button>
+        </div>
+        <div class="panel-body no-pad">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>账号</th>
+                        <th>报名时间</th>
+                        <th>报名状态</th>
+                        <th>签到状态</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="attendeeRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>

@@ -677,6 +677,52 @@ td.wrap {
     background: var(--danger);
 }
 
+.btn.block {
+    width: 100%;
+}
+
+.link-row {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.field-hint {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.session-box {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border: 1px dashed var(--main);
+    border-radius: 8px;
+    background: #f7fbf9;
+    color: #3d4c44;
+    font-size: 13px;
+}
+
+.session-box b {
+    color: var(--main);
+    font-size: 20px;
+    letter-spacing: 3px;
+}
+
+.code-text {
+    margin-top: 4px;
+    color: var(--main);
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 13px;
+}
+
+.panel-body.no-pad .table-wrap {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
 @media (max-width: 760px) {
     .topbar-inner {
         height: auto;

@@ -54,8 +54,18 @@ function toast(message, error) {
     }, 2500);
 }
 
-//进页面先查当前登录的人,没登录就回登录页
-async function initPage(needAdmin) {
+function homeFor(role) {
+    if (role === 'admin') {
+        return 'admin.html';
+    }
+    if (role === 'teacher') {
+        return 'teacher.html';
+    }
+    return 'activities.html';
+}
+
+//进页面先查当前登录的人 角色不对就送回自己的页面
+async function initPage(role) {
     var result = await apiGet('api/me');
     if (result.status === 401) {
         location.replace('index.html');
@@ -66,21 +76,51 @@ async function initPage(needAdmin) {
         return null;
     }
     currentUser = result.body.data;
+    if (role && currentUser.role !== role) {
+        location.replace(homeFor(currentUser.role));
+        return null;
+    }
     var nameBox = document.getElementById('userName');
     if (nameBox) {
         nameBox.textContent = currentUser.realName;
     }
-    if (currentUser.role === 'admin') {
-        var adminLink = document.querySelector('.admin-only');
-        if (adminLink) {
-            adminLink.hidden = false;
-        }
-    }
-    if (needAdmin && currentUser.role !== 'admin') {
-        location.replace('activities.html');
-        return null;
+    if (currentUser.role === 'student') {
+        startAlertPolling();
     }
     return currentUser;
+}
+
+//学生页面每5秒问一次有没有新签到 只弹一次
+var alertStarted = false;
+function startAlertPolling() {
+    if (alertStarted) {
+        return;
+    }
+    alertStarted = true;
+    var seenKey = 'checkinSeen_' + (currentUser ? currentUser.username : 'guest');
+    var seen = [];
+    try {
+        seen = JSON.parse(sessionStorage.getItem(seenKey) || '[]');
+    } catch (e) {
+        seen = [];
+    }
+    async function tick() {
+        var result = await apiGet('api/alerts');
+        if (result.status === 401 || result.status === 403) {
+            return;
+        }
+        if (result.body.code === 'SUCCESS') {
+            (result.body.data || []).forEach(function (item) {
+                if (seen.indexOf(item.sessionId) === -1) {
+                    seen.push(item.sessionId);
+                    sessionStorage.setItem(seenKey, JSON.stringify(seen));
+                    alert('收到了来自' + item.activityTitle + '活动签到，请到我的报名里签到');
+                }
+            });
+        }
+        setTimeout(tick, 5000);
+    }
+    setTimeout(tick, 800);
 }
 
 function markNav(name) {
@@ -116,24 +156,28 @@ function toInputTime(text) {
 }
 
 function statusClass(text) {
-    if (text === '报名中' || text === '已报名' || text === '已签到') {
+    if (text === '报名中' || text === '已报名' || text === '已签到' || text === '签到中'
+        || text === '待签到') {
         return 'badge open';
     }
     if (text === '名额已满' || text === '报名已截止' || text === '报名未开始') {
         return 'badge full';
     }
-    if (text === '已取消' || text === '活动已取消') {
+    if (text === '缺勤' || text === '已取消报名') {
         return 'badge cancel';
     }
     return 'badge';
 }
 
 function activityState(a) {
-    if (a.status === 'cancelled') {
-        return '已取消';
-    }
-    if (a.myCheckinTime) {
+    if (a.myCheckinStatus === 'present') {
         return '已签到';
+    }
+    if (a.myCheckinStatus === 'absent') {
+        return '缺勤';
+    }
+    if (a.checkinOpen && a.myStatus === 'signed') {
+        return '签到中';
     }
     if (a.ended) {
         return '已结束';
@@ -151,6 +195,17 @@ function activityState(a) {
         return '报名未开始';
     }
     return '报名已截止';
+}
+
+//表格里的签到状态
+function checkinText(item) {
+    if (item.checkinStatus === 'present') {
+        return '已签到';
+    }
+    if (item.checkinStatus === 'absent') {
+        return '缺勤';
+    }
+    return '未签到';
 }
 
 document.addEventListener('DOMContentLoaded', function () {

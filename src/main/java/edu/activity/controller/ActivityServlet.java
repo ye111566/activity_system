@@ -21,19 +21,18 @@ public class ActivityServlet extends ApiServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        User user = loginUser(request, response);
+        User user = studentUser(request, response);
         if (user == null) {
             return;
         }
         try {
             int id = Params.getInt(request, "id");
             if (id > 0) {
-                Activity activity = activityService.detail(id, user);
+                Activity activity = activityService.detailForStudent(id, user);
                 Json.write(response, 200, Json.ok("查询成功", Json.activity(activity, false)));
                 return;
             }
-            String keyword = Params.get(request, "keyword");
-            List<Activity> list = activityService.list(keyword, "published", user);
+            List<Activity> list = activityService.listForStudent(Params.get(request, "keyword"), user);
             Json.write(response, 200, Json.ok("查询成功", Json.activities(list, false)));
         } catch (ServiceException e) {
             fail(response, e);

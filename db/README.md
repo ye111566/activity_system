@@ -27,39 +27,50 @@ mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=activity_app --password
 
 脚本会创建数据库 activity_system 和应用账号 activity_app 密码 ActivityApp2026
 应用账号只有这个库的增删改查权限 不会影响其它库
+脚本可以重复执行 每次都会删表重建 演示数据恢复成初始状态
 
 ## 表
 
 ```
-users(username, password, real_name, role, phone, create_time)
+users(username, password, real_name, role, create_time)
 activities(activity_id, title, category, location, start_time, end_time,
-           sign_start, sign_end, capacity, sign_code, description, status,
-           create_by, create_time)
+           sign_start, sign_end, capacity, description, create_by, create_time)
 signups(signup_id, activity_id, username, sign_time, status,
-        checkin_time, checkin_type)
+        checkin_status, checkin_time, checkin_type)
+checkin_sessions(session_id, activity_id, code, start_time, end_time,
+                 create_by, create_time)
 ```
 
-- signups(activity_id, username) 建了唯一索引 同一个人不能重复报名同一个活动
-- 取消报名改的是 status 字段 数据不会删除 方便后台看记录
-- 活动取消只改 activities.status 报名记录保留
+- role 的值是 student teacher admin
+- signups(activity_id, username) 有唯一索引 同一个人不能重复报名同一个活动
+- checkin_status 是 present 已签到 absent 缺勤 null 没签
+- checkin_type 是 code 学生输口令 teacher 老师补签 admin 管理员修改
+- signups 和 checkin_sessions 都跟着活动级联删除 删除老师账号会级联删掉他发布的活动
+- 活动取消做成了直接删除 没有软删除字段
 
 ## 演示账号
 
 | 账号 | 密码 | 角色 |
 | --- | --- | --- |
 | admin | admin123 | 管理员 |
+| t1001 | 123456 | 老师 王老师 |
+| t1002 | 123456 | 老师 李老师 |
 | 20260001 | 123456 | 学生 张三 |
 | 20260002 | 123456 | 学生 李四 |
 | 20260003 | 123456 | 学生 王五 |
 
-演示数据里的活动时间都用 NOW() 算出来 所以什么时候导库都能直接用
-数字资源使用培训这个活动正在进行中 用 20260001 登录可以测试输码签到 签到码 998877
-人工智能专题讲座只有 2 个名额 并且已经被张三李四报满 用来测试名额限制
-校园摄影展是已取消状态
+## 演示数据
+
+活动时间都用 NOW() 算出来 什么时候导库都能演示
+
+- 数字资源使用培训正在进行 王老师已经发布签到 口令 1234
+- 校园义诊正在进行 李老师已经发布签到 口令 5678
+- 人工智能专题讲座只有 2 个名额 已经报满
+- 校园摄影展还没有签到 可以用来测试发布签到
 
 ## 连接配置
 
-应用从环境变量读取配置 run.bat 会把 ACTIVITY_DB_* 指向 3308 的项目实例 下面是自己部署时用的
+run.bat 会把 ACTIVITY_DB_* 指向 3308 的项目实例 下面是自己部署时用的
 
 ```bat
 set "ACTIVITY_DB_URL=jdbc:mysql://127.0.0.1:3306/activity_system?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"

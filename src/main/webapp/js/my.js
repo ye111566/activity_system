@@ -5,11 +5,14 @@
         if (item.status === 'cancelled') {
             return '已取消报名';
         }
-        if (item.activityStatus === 'cancelled') {
-            return '活动已取消';
-        }
-        if (item.checkinTime) {
+        if (item.checkinStatus === 'present') {
             return '已签到';
+        }
+        if (item.checkinStatus === 'absent') {
+            return '缺勤';
+        }
+        if (item.activeSessionId) {
+            return '待签到';
         }
         if (parseTime(item.endTime) < new Date()) {
             return '未签到';
@@ -19,11 +22,11 @@
 
     function row(item) {
         var state = statusOf(item);
-        var className = 'badge';
-        if (state === '已签到' || state === '已报名') {
-            className = 'badge open';
-        } else if (state === '已取消报名' || state === '活动已取消' || state === '未签到') {
-            className = 'badge cancel';
+        var actions = '<a class="btn small" href="activity.html?id=' + item.activityId + '">详情</a>';
+        if (item.status === 'signed' && item.activeSessionId
+            && item.checkinStatus !== 'present') {
+            actions += ' <button class="btn small primary" data-act="checkin" data-id="'
+                + item.activityId + '">签到</button>';
         }
         return '<tr>' +
             '<td class="wrap"><a href="activity.html?id=' + item.activityId + '">' +
@@ -32,15 +35,15 @@
             '<td>' + formatTime(item.startTime) + ' 到 ' + formatTime(item.endTime) + '</td>' +
             '<td>' + esc(item.location) + '</td>' +
             '<td>' + formatTime(item.signTime) + '</td>' +
-            '<td><span class="' + className + '">' + state + '</span></td>' +
+            '<td><span class="' + statusClass(state) + '">' + esc(state) + '</span></td>' +
             '<td>' + formatTime(item.checkinTime) + '</td>' +
-            '<td><a class="btn small" href="activity.html?id=' + item.activityId + '">查看</a></td>' +
+            '<td><div class="list-actions">' + actions + '</div></td>' +
             '</tr>';
     }
 
     async function load() {
         var result = await apiGet('api/signups');
-        if (result.status === 401) {
+        if (result.status === 401 || result.status === 403) {
             location.replace('index.html');
             return;
         }
@@ -56,7 +59,32 @@
         rows.innerHTML = list.map(row).join('');
     }
 
-    initPage().then(function (user) {
+    rows.addEventListener('click', async function (event) {
+        var btn = event.target.closest('button[data-act="checkin"]');
+        if (!btn) {
+            return;
+        }
+        var activityId = Number(btn.getAttribute('data-id'));
+        var code = prompt('请输入老师公布的4位签到口令');
+        if (code == null) {
+            return;
+        }
+        if (!/^\d{4}$/.test(code.trim())) {
+            alert('签到口令是4位数字');
+            return;
+        }
+        btn.disabled = true;
+        var result = await apiPost('api/checkin', { activityId: activityId, code: code.trim() });
+        btn.disabled = false;
+        if (result.body.code === 'SUCCESS') {
+            toast('签到成功');
+            load();
+        } else {
+            toast(result.body.message || '签到失败', true);
+        }
+    });
+
+    initPage('student').then(function (user) {
         if (user) {
             load();
         }

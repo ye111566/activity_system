@@ -10,11 +10,10 @@
 <body data-nav="admin">
 <header class="topbar">
     <div class="topbar-inner">
-        <a class="logo" href="activities.html"><img src="favicon.svg" alt="">校园活动</a>
+        <a class="logo" href="admin.html"><img src="favicon.svg" alt="">校园活动</a>
         <nav class="nav">
-            <a href="activities.html" data-nav="activities">活动列表</a>
-            <a href="my.html" data-nav="my">我的报名</a>
-            <a href="admin.html" data-nav="admin" class="admin-only" hidden>后台管理</a>
+            <a href="#users" data-nav="admin">账户管理</a>
+            <a href="#activities">活动管理</a>
         </nav>
         <div class="user">
             <span id="userName"></span>
@@ -26,87 +25,71 @@
 <main class="page">
     <div class="page-head">
         <div>
-            <h1>活动管理</h1>
-            <p>发布活动 查看报名名单 处理签到</p>
+            <h1>后台管理</h1>
+            <p>管理学生和老师账号 删除活动 修改学生的签到状态</p>
         </div>
-        <button id="refreshBtn" class="btn" type="button">刷新数据</button>
+        <button id="refreshBtn" class="btn" type="button">刷新</button>
     </div>
 
-    <div class="stats">
-        <div class="stat"><b id="statActivities">0</b><span>活动总数</span></div>
-        <div class="stat"><b id="statSignups">0</b><span>报名人次</span></div>
-        <div class="stat"><b id="statCheckins">0</b><span>签到人次</span></div>
-        <div class="stat"><b id="statRate">0%</b><span>签到率</span></div>
-    </div>
-
-    <section class="panel" id="formPanel">
+    <section class="panel" id="users">
         <div class="panel-head">
             <div>
-                <h2 id="formTitle">发布活动</h2>
-                <p>签到码不填会自动生成6位数字 报名截止时间要早于活动开始时间</p>
+                <h2 id="userFormTitle">新建账号</h2>
+                <p>账号和角色建好以后不能改 只能改密码和昵称</p>
             </div>
         </div>
         <div class="panel-body">
-            <form id="activityForm" class="form-grid" novalidate>
-                <div class="field full">
-                    <label for="fTitle">活动名称</label>
-                    <input id="fTitle" type="text" maxlength="100" placeholder="例如 校园歌手大赛">
+            <form id="userForm" class="form-grid" novalidate>
+                <div class="field">
+                    <label for="uUsername">账号</label>
+                    <input id="uUsername" type="text" maxlength="32" autocomplete="off"
+                           placeholder="学号或者工号">
                 </div>
                 <div class="field">
-                    <label for="fCategory">活动类型</label>
-                    <select id="fCategory">
-                        <option value="讲座">讲座</option>
-                        <option value="文艺">文艺</option>
-                        <option value="体育">体育</option>
-                        <option value="志愿">志愿</option>
-                        <option value="其他">其他</option>
+                    <label for="uPassword">密码</label>
+                    <input id="uPassword" type="text" maxlength="32" autocomplete="off"
+                           placeholder="4到32位">
+                </div>
+                <div class="field">
+                    <label for="uRole">账号类型</label>
+                    <select id="uRole">
+                        <option value="student">学生</option>
+                        <option value="teacher">老师</option>
                     </select>
                 </div>
                 <div class="field">
-                    <label for="fLocation">活动地点</label>
-                    <input id="fLocation" type="text" maxlength="100" placeholder="例如 大学生活动中心">
-                </div>
-                <div class="field">
-                    <label for="fCapacity">人数上限</label>
-                    <input id="fCapacity" type="number" min="1" value="50">
-                </div>
-                <div class="field">
-                    <label for="fCode">签到码</label>
-                    <input id="fCode" type="text" maxlength="10" placeholder="留空自动生成">
-                </div>
-                <div class="field">
-                    <label for="fSignStart">报名开始时间</label>
-                    <input id="fSignStart" type="datetime-local">
-                </div>
-                <div class="field">
-                    <label for="fSignEnd">报名截止时间</label>
-                    <input id="fSignEnd" type="datetime-local">
-                </div>
-                <div class="field">
-                    <label for="fStart">活动开始时间</label>
-                    <input id="fStart" type="datetime-local">
-                </div>
-                <div class="field">
-                    <label for="fEnd">活动结束时间</label>
-                    <input id="fEnd" type="datetime-local">
-                </div>
-                <div class="field full">
-                    <label for="fDesc">活动简介</label>
-                    <textarea id="fDesc" maxlength="500" placeholder="简单介绍一下活动内容"></textarea>
+                    <label for="uRealName">昵称</label>
+                    <input id="uRealName" type="text" maxlength="50" placeholder="不填就用用户名">
                 </div>
                 <div class="form-actions full">
-                    <button id="submitBtn" class="btn primary" type="submit">发布活动</button>
-                    <button id="cancelEditBtn" class="btn" type="button" hidden>取消修改</button>
+                    <button id="userSubmitBtn" class="btn primary" type="submit">创建账号</button>
+                    <button id="cancelUserEditBtn" class="btn" type="button" hidden>取消修改</button>
                 </div>
             </form>
         </div>
+        <div class="panel-body no-pad">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>账号</th>
+                        <th>昵称</th>
+                        <th>角色</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="userRows"></tbody>
+                </table>
+            </div>
+        </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="activities">
         <div class="panel-head">
             <div>
                 <h2>活动管理</h2>
-                <p>取消以后学生就看不到这个活动了 报名记录还留着</p>
+                <p>删除活动会同时删掉报名和签到记录</p>
             </div>
         </div>
         <div class="panel-body no-pad">
@@ -115,11 +98,9 @@
                     <thead>
                     <tr>
                         <th>活动名称</th>
-                        <th>类型</th>
+                        <th>负责老师</th>
                         <th>活动时间</th>
-                        <th>报名人数</th>
-                        <th>签到码</th>
-                        <th>状态</th>
+                        <th>报名 / 签到</th>
                         <th>操作</th>
                     </tr>
                     </thead>
@@ -129,13 +110,13 @@
         </div>
     </section>
 
-    <section class="panel" id="signupPanel" hidden>
+    <section class="panel" id="attendeePanel" hidden>
         <div class="panel-head">
             <div>
-                <h2 id="signupTitle">报名名单</h2>
-                <p>没签到的人后面可以点补签</p>
+                <h2 id="attendeeTitle">报名名单</h2>
+                <p>可以直接把学生改成签到或者缺勤</p>
             </div>
-            <button id="closeSignupBtn" class="btn small" type="button">关闭</button>
+            <button id="closeAttendeeBtn" class="btn small" type="button">关闭</button>
         </div>
         <div class="panel-body no-pad">
             <div class="table-wrap">
@@ -144,14 +125,14 @@
                     <tr>
                         <th>姓名</th>
                         <th>账号</th>
-                        <th>报名时间</th>
                         <th>报名状态</th>
+                        <th>签到状态</th>
                         <th>签到时间</th>
                         <th>签到方式</th>
                         <th>操作</th>
                     </tr>
                     </thead>
-                    <tbody id="signupRows"></tbody>
+                    <tbody id="attendeeRows"></tbody>
                 </table>
             </div>
         </div>

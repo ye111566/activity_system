@@ -14,26 +14,36 @@ import java.util.List;
 
 public class ActivityDao {
 
-    private static final String SELECT = "SELECT a.*, "
-            + "(SELECT COUNT(*) FROM signups s "
-            + "WHERE s.activity_id = a.activity_id AND s.status = 'signed') AS signup_count "
-            + "FROM activities a";
+    private static final String SELECT = "SELECT a.*, u.real_name AS teacher_name, "
+            + "(SELECT COUNT(*) FROM signups s WHERE s.activity_id = a.activity_id "
+            + "AND s.status = 'signed') AS signup_count, "
+            + "(SELECT COUNT(*) FROM signups s WHERE s.activity_id = a.activity_id "
+            + "AND s.status = 'signed' AND s.checkin_status = 'present') AS present_count "
+            + "FROM activities a LEFT JOIN users u ON u.username = a.create_by";
 
-    public List<Activity> findAll(String keyword, String status) {
-        StringBuilder sql = new StringBuilder(SELECT);
-        sql.append(" WHERE a.title LIKE ?");
-        if (!status.isEmpty()) {
-            sql.append(" AND a.status = ?");
-        }
-        sql.append(" ORDER BY a.start_time DESC");
-
+    public List<Activity> findAll(String keyword) {
+        String sql = SELECT + " WHERE a.title LIKE ? ORDER BY a.start_time DESC";
         List<Activity> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, "%" + keyword + "%");
-            if (!status.isEmpty()) {
-                ps.setString(2, status);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(read(rs));
+                }
             }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询活动失败", e);
+        }
+    }
+
+    public List<Activity> findByTeacher(String username) {
+        String sql = SELECT + " WHERE a.create_by = ? ORDER BY a.start_time DESC";
+        List<Activity> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(read(rs));
@@ -61,8 +71,8 @@ public class ActivityDao {
     public int insert(Activity a) {
         String sql = "INSERT INTO activities "
                 + "(title, category, location, start_time, end_time, sign_start, sign_end, "
-                + "capacity, sign_code, description, status, create_by, create_time) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "capacity, description, create_by, create_time) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, a.title);
@@ -73,11 +83,9 @@ public class ActivityDao {
             ps.setObject(6, a.signStart);
             ps.setObject(7, a.signEnd);
             ps.setInt(8, a.capacity);
-            ps.setString(9, a.signCode);
-            ps.setString(10, a.description);
-            ps.setString(11, a.status);
-            ps.setString(12, a.createBy);
-            ps.setObject(13, a.createTime);
+            ps.setString(9, a.description);
+            ps.setString(10, a.createBy);
+            ps.setObject(11, a.createTime);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 return keys.next() ? keys.getInt(1) : -1;
@@ -90,7 +98,7 @@ public class ActivityDao {
     public void update(Activity a) {
         String sql = "UPDATE activities SET title = ?, category = ?, location = ?, "
                 + "start_time = ?, end_time = ?, sign_start = ?, sign_end = ?, "
-                + "capacity = ?, sign_code = ?, description = ? WHERE activity_id = ?";
+                + "capacity = ?, description = ? WHERE activity_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, a.title);
@@ -101,23 +109,22 @@ public class ActivityDao {
             ps.setObject(6, a.signStart);
             ps.setObject(7, a.signEnd);
             ps.setInt(8, a.capacity);
-            ps.setString(9, a.signCode);
-            ps.setString(10, a.description);
-            ps.setInt(11, a.id);
+            ps.setString(9, a.description);
+            ps.setInt(10, a.id);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("修改活动失败", e);
         }
     }
 
-    public void cancel(int id) {
-        String sql = "UPDATE activities SET status = 'cancelled' WHERE activity_id = ?";
+    public void delete(int id) {
+        String sql = "DELETE FROM activities WHERE activity_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("取消活动失败", e);
+            throw new RuntimeException("删除活动失败", e);
         }
     }
 
@@ -132,12 +139,12 @@ public class ActivityDao {
         a.signStart = rs.getObject("sign_start", LocalDateTime.class);
         a.signEnd = rs.getObject("sign_end", LocalDateTime.class);
         a.capacity = rs.getInt("capacity");
-        a.signCode = rs.getString("sign_code");
         a.description = rs.getString("description");
-        a.status = rs.getString("status");
         a.createBy = rs.getString("create_by");
         a.createTime = rs.getObject("create_time", LocalDateTime.class);
+        a.teacherName = rs.getString("teacher_name");
         a.signupCount = rs.getInt("signup_count");
+        a.presentCount = rs.getInt("present_count");
         return a;
     }
 }
