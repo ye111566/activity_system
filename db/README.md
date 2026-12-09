@@ -39,6 +39,8 @@ signups(signup_id, activity_id, user_id, sign_time, status,
         checkin_status, checkin_time, checkin_type)
 checkin_sessions(session_id, activity_id, code, start_time, end_time,
                  create_by, create_time)
+notifications(notification_id, user_id, activity_id, activity_title, type, category,
+              title, content, alert_flag, open_checkin, created_time, delivered_time)
 ```
 
 - role 的值是 student teacher admin
@@ -50,6 +52,9 @@ checkin_sessions(session_id, activity_id, code, start_time, end_time,
 - checkin_status 是 present 已签到 absent 缺勤 null 没签
 - checkin_type 是 code 学生输口令 teacher 老师修改 admin 管理员修改
 - signups 和 checkin_sessions 都跟着活动级联删除 删除老师账号会级联删掉他发布的活动
+- notifications 跟着学生账号级联删除 活动删了 activity_id 变成 null 消息本身还在
+- alert_flag 是 1 的通知会弹 alert delivered_time 是 null 表示还没弹 可以离线等下次登录
+- open_checkin 是 1 的 alert 会打开对应活动的签到页面
 - 活动删除是直接删除 没有软删除字段
 
 ## 演示用户
@@ -72,6 +77,7 @@ checkin_sessions(session_id, activity_id, code, start_time, end_time,
 - 校园义诊正在进行 李老师已经发布签到 口令 5678
 - 人工智能专题讲座只有 2 个名额 已经报满
 - 校园摄影展是报名阶段 还没有签到 可以用来测试发布签到
+- 20260001 有两条演示消息 20260003 有一条申请校园歌手大赛的消息
 
 ## 连接配置
 

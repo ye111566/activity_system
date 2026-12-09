@@ -17,6 +17,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON activity_system.* TO 'activity_app'@'loc
 
 USE activity_system;
 
+DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS checkin_sessions;
 DROP TABLE IF EXISTS signups;
 DROP TABLE IF EXISTS activities;
@@ -90,6 +91,29 @@ CREATE TABLE checkin_sessions (
     CONSTRAINT fk_sessions_activity FOREIGN KEY (activity_id) REFERENCES activities (activity_id) ON DELETE CASCADE,
     CONSTRAINT fk_sessions_user FOREIGN KEY (create_by) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_sessions_time CHECK (start_time < end_time)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_bin;
+
+CREATE TABLE notifications (
+    notification_id INT NOT NULL AUTO_INCREMENT,
+    user_id         VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
+    activity_id     INT DEFAULT NULL,
+    activity_title  VARCHAR(100) DEFAULT NULL,
+    type            VARCHAR(20) NOT NULL,
+    category        VARCHAR(10) NOT NULL,
+    title           VARCHAR(100) NOT NULL,
+    content         VARCHAR(500) NOT NULL,
+    alert_flag      TINYINT(1) NOT NULL DEFAULT 0,
+    open_checkin    TINYINT(1) NOT NULL DEFAULT 0,
+    created_time    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    delivered_time  DATETIME DEFAULT NULL,
+    PRIMARY KEY (notification_id),
+    KEY idx_notifications_user (user_id, created_time),
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_notifications_activity FOREIGN KEY (activity_id) REFERENCES activities (activity_id) ON DELETE SET NULL,
+    CONSTRAINT chk_notifications_category CHECK (category IN ('prepare', 'checkin')),
+    CONSTRAINT chk_notifications_type CHECK (type IN ('applied', 'joined', 'approved', 'session', 'checked', 'attendance'))
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
@@ -179,3 +203,35 @@ ON DUPLICATE KEY UPDATE
     start_time = new.start_time,
     end_time = new.end_time,
     create_by = new.create_by;
+
+-- 演示消息 20260003 申请了校园歌手大赛 这个申请老师还没有处理
+INSERT INTO notifications (notification_id, user_id, activity_id, activity_title, type, category,
+                           title, content, alert_flag, open_checkin, created_time, delivered_time) VALUES
+    (1, '20260001', 5, '数字资源使用培训', 'joined', 'prepare', '加入活动',
+        '你加入了活动「数字资源使用培训」', 0, 0, DATE_SUB(NOW(), INTERVAL 2 DAY),
+        DATE_SUB(NOW(), INTERVAL 2 DAY)),
+    (2, '20260001', 5, '数字资源使用培训', 'session', 'checkin', '签到开始',
+        '活动「数字资源使用培训」开始签到了，口令 1234，请在 17:00 前签到', 0, 1,
+        DATE_SUB(NOW(), INTERVAL 10 MINUTE), DATE_SUB(NOW(), INTERVAL 9 MINUTE)),
+    (3, '20260001', 7, '校园义诊', 'joined', 'prepare', '加入活动',
+        '你加入了活动「校园义诊」', 0, 0, DATE_SUB(NOW(), INTERVAL 1 DAY),
+        DATE_SUB(NOW(), INTERVAL 1 DAY)),
+    (4, '20260003', 1, '校园歌手大赛', 'applied', 'prepare', '申请已提交',
+        '你申请加入活动「校园歌手大赛」，等待老师审核', 0, 0,
+        DATE_SUB(NOW(), INTERVAL 1 HOUR), NULL),
+    (5, '20260003', 7, '校园义诊', 'joined', 'prepare', '加入活动',
+        '你加入了活动「校园义诊」', 0, 0, DATE_SUB(NOW(), INTERVAL 1 DAY),
+        DATE_SUB(NOW(), INTERVAL 1 DAY))
+AS new
+ON DUPLICATE KEY UPDATE
+    user_id = new.user_id,
+    activity_id = new.activity_id,
+    activity_title = new.activity_title,
+    type = new.type,
+    category = new.category,
+    title = new.title,
+    content = new.content,
+    alert_flag = new.alert_flag,
+    open_checkin = new.open_checkin,
+    created_time = new.created_time,
+    delivered_time = new.delivered_time;

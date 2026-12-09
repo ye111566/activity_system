@@ -108,6 +108,25 @@ public class SignupDao {
         }
     }
 
+    //发布签到时给已报名而且还没签到的学生发消息
+    public List<String> listCheckinUsers(int activityId) {
+        String sql = "SELECT user_id FROM signups WHERE activity_id = ? AND status = 'signed' "
+                + "AND (checkin_status IS NULL OR checkin_status = 'absent')";
+        List<String> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(rs.getString("user_id"));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询签到学生失败", e);
+        }
+    }
+
     //present或者absent time传null就是absent
     public void setCheckin(int id, String status, LocalDateTime time, String type) {
         String sql = "UPDATE signups SET checkin_status = ?, checkin_time = ?, "

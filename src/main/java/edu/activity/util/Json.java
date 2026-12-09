@@ -2,6 +2,7 @@ package edu.activity.util;
 
 import edu.activity.model.Activity;
 import edu.activity.model.CheckinSession;
+import edu.activity.model.Notification;
 import edu.activity.model.Signup;
 import edu.activity.model.User;
 
@@ -14,6 +15,7 @@ import java.util.List;
 public final class Json {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter TIME_SEC = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private Json() {
     }
@@ -143,19 +145,26 @@ public final class Json {
                 + ",\"endTime\":" + str(time(s.endTime)) + "}";
     }
 
-    //学生通知不带口令 不然就白送答案了
-    public static String alerts(List<CheckinSession> list) {
+    //学生消息中心
+    public static String notifications(List<Notification> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) {
                 sb.append(',');
             }
-            CheckinSession s = list.get(i);
+            Notification n = list.get(i);
             sb.append('{')
-                    .append("\"sessionId\":").append(s.id)
-                    .append(",\"activityId\":").append(s.activityId)
-                    .append(",\"activityTitle\":").append(str(s.activityTitle))
-                    .append(",\"endTime\":").append(str(time(s.endTime)))
+                    .append("\"id\":").append(n.id)
+                    .append(",\"activityId\":").append(n.activityId == null ? "null" : n.activityId)
+                    .append(",\"activityTitle\":").append(str(n.activityTitle))
+                    .append(",\"type\":").append(str(n.type))
+                    .append(",\"category\":").append(str(n.category))
+                    .append(",\"title\":").append(str(n.title))
+                    .append(",\"content\":").append(str(n.content))
+                    .append(",\"alert\":").append(n.alert)
+                    .append(",\"openCheckin\":").append(n.openCheckin)
+                    .append(",\"createdTime\":").append(str(timeSecond(n.createdTime)))
+                    .append(",\"delivered\":").append(n.deliveredTime != null)
                     .append('}');
         }
         return sb.append(']').toString();
@@ -163,6 +172,10 @@ public final class Json {
 
     private static String time(LocalDateTime value) {
         return value == null ? null : TIME.format(value);
+    }
+
+    private static String timeSecond(LocalDateTime value) {
+        return value == null ? null : TIME_SEC.format(value);
     }
 
     private static String str(String value) {

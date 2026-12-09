@@ -1,8 +1,8 @@
 package edu.activity.controller;
 
-import edu.activity.model.CheckinSession;
+import edu.activity.model.Notification;
 import edu.activity.model.User;
-import edu.activity.service.CheckinService;
+import edu.activity.service.NotificationService;
 import edu.activity.util.Json;
 
 import javax.servlet.annotation.WebServlet;
@@ -11,10 +11,11 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
-@WebServlet("/api/alerts")
-public class AlertServlet extends ApiServlet {
+//学生页面轮询这个接口 离线期间没弹的alert在这里领走
+@WebServlet("/api/notifications/pending")
+public class PendingNotificationServlet extends ApiServlet {
 
-    private final CheckinService checkinService = new CheckinService();
+    private final NotificationService notificationService = new NotificationService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -24,8 +25,8 @@ public class AlertServlet extends ApiServlet {
             return;
         }
         try {
-            List<CheckinSession> list = checkinService.alerts(user.userId);
-            Json.write(response, 200, Json.ok("查询成功", Json.alerts(list)));
+            List<Notification> list = notificationService.claimPending(user.userId);
+            Json.write(response, 200, Json.ok("查询成功", Json.notifications(list)));
         } catch (Exception e) {
             serverError(response, e);
         }
