@@ -109,7 +109,7 @@ function showNotification(item) {
             return;
         }
         alert(item.content);
-        resolve();
+        resolve(false);
     });
 }
 
@@ -125,11 +125,11 @@ function showReviewDialog(item, done) {
         '</div></div>';
     document.body.appendChild(mask);
 
-    function close() {
+    function close(openedPage) {
         if (mask.parentNode) {
             mask.parentNode.removeChild(mask);
         }
-        done();
+        done(openedPage);
     }
 
     document.getElementById('alertReviewBtn').addEventListener('click', function () {
@@ -145,9 +145,11 @@ function showReviewDialog(item, done) {
             location.href = url;
             return;
         }
-        close();
+        close(true);
     });
-    document.getElementById('alertCloseBtn').addEventListener('click', close);
+    document.getElementById('alertCloseBtn').addEventListener('click', function () {
+        close(false);
+    });
 }
 
 //学生和老师页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
@@ -173,9 +175,16 @@ function startNotificationPolling(pollUrl) {
         if (result.body.code === 'SUCCESS') {
             var list = result.body.data || [];
             var openUrls = [];
+            var hadAlert = false;
+            var openedOtherPage = false;
             for (var i = 0; i < list.length; i++) {
                 var item = list[i];
-                await showNotification(item);
+                hadAlert = true;
+                //先把这个标签页领到的弹窗全部弹完 再决定要不要刷新
+                var opened = await showNotification(item);
+                if (opened) {
+                    openedOtherPage = true;
+                }
                 if (item.openCheckin && item.activityId) {
                     var url = 'activity.html?id=' + item.activityId + '&checkin=1';
                     if (openUrls.indexOf(url) === -1) {
@@ -186,6 +195,7 @@ function startNotificationPolling(pollUrl) {
             for (var j = 0; j < openUrls.length; j++) {
                 var win = window.open(openUrls[j], '_blank');
                 if (win) {
+                    openedOtherPage = true;
                     try {
                         win.focus();
                     } catch (e) {
@@ -195,6 +205,14 @@ function startNotificationPolling(pollUrl) {
                     location.href = openUrls[j];
                     return;
                 }
+            }
+            //不是跳转其他页面的 alert 处理完以后刷新当前页 让报名和签到数据立刻更新
+            //刷新放在所有弹窗之后 不会把还没弹出来的 alert 刷掉
+            if (hadAlert && !openedOtherPage) {
+                setTimeout(function () {
+                    location.reload();
+                }, 300);
+                return;
             }
         }
         running = false;
@@ -210,7 +228,8 @@ function startNotificationPolling(pollUrl) {
     setTimeout(tick, 800);
 }
 
-function markNav(name) {    var link = document.querySelector('.nav a[data-nav="' + name + '"]');
+function markNav(name) {
+    var link = document.querySelector('.nav a[data-nav="' + name + '"]');
     if (link) {
         link.classList.add('active');
     }
