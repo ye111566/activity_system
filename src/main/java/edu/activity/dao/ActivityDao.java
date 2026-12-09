@@ -19,7 +19,7 @@ public class ActivityDao {
             + "AND s.status = 'signed') AS signup_count, "
             + "(SELECT COUNT(*) FROM signups s WHERE s.activity_id = a.activity_id "
             + "AND s.status = 'signed' AND s.checkin_status = 'present') AS present_count "
-            + "FROM activities a LEFT JOIN users u ON u.username = a.create_by";
+            + "FROM activities a LEFT JOIN users u ON u.user_id = a.create_by";
 
     public List<Activity> findAll(String keyword) {
         String sql = SELECT + " WHERE a.title LIKE ? ORDER BY a.start_time DESC";
@@ -38,12 +38,12 @@ public class ActivityDao {
         }
     }
 
-    public List<Activity> findByTeacher(String username) {
+    public List<Activity> findByTeacher(String teacherId) {
         String sql = SELECT + " WHERE a.create_by = ? ORDER BY a.start_time DESC";
         List<Activity> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, teacherId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(read(rs));

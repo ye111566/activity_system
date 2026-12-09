@@ -38,8 +38,8 @@ public class ActivityService {
         return a;
     }
 
-    public List<Activity> listForTeacher(String username) {
-        List<Activity> list = activityDao.findByTeacher(username);
+    public List<Activity> listForTeacher(String teacherId) {
+        List<Activity> list = activityDao.findByTeacher(teacherId);
         LocalDateTime now = LocalDateTime.now();
         for (Activity a : list) {
             fillCommon(a, now);
@@ -64,7 +64,7 @@ public class ActivityService {
             if (old == null) {
                 throw new ServiceException("NOT_FOUND", "活动不存在");
             }
-            if (!old.createBy.equals(teacher.username)) {
+            if (!old.createBy.equals(teacher.userId)) {
                 throw new ServiceException("FORBIDDEN", "只能修改自己发布的活动");
             }
             int signed = signupDao.countSigned(a.id);
@@ -73,7 +73,7 @@ public class ActivityService {
             }
             activityDao.update(a);
         } else {
-            a.createBy = teacher.username;
+            a.createBy = teacher.userId;
             a.createTime = LocalDateTime.now();
             activityDao.insert(a);
         }
@@ -84,7 +84,7 @@ public class ActivityService {
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        if (!a.createBy.equals(teacher.username)) {
+        if (!a.createBy.equals(teacher.userId)) {
             throw new ServiceException("FORBIDDEN", "只能删除自己发布的活动");
         }
         activityDao.delete(id);
@@ -141,7 +141,7 @@ public class ActivityService {
     private void fillStudent(Activity a, User me, LocalDateTime now) {
         a.signupOpen = !now.isBefore(a.signStart) && !now.isAfter(a.signEnd)
                 && a.remaining() > 0;
-        Signup signup = signupDao.find(a.id, me.username);
+        Signup signup = signupDao.find(a.id, me.userId);
         if (signup != null) {
             a.myStatus = signup.status;
             a.myCheckinStatus = signup.checkinStatus;

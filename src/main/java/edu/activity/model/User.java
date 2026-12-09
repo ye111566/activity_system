@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public class User {
 
-    public String username;
+    public String userId;
     public String password;
     public String realName;
     public String role;

@@ -97,7 +97,7 @@ function startAlertPolling() {
         return;
     }
     alertStarted = true;
-    var seenKey = 'checkinSeen_' + (currentUser ? currentUser.username : 'guest');
+    var seenKey = 'checkinSeen_' + (currentUser ? currentUser.userId : 'guest');
     var seen = [];
     try {
         seen = JSON.parse(sessionStorage.getItem(seenKey) || '[]');
@@ -138,6 +138,39 @@ function bindLogout() {
     btn.addEventListener('click', async function () {
         await apiPost('api/logout');
         location.replace('index.html');
+    });
+}
+
+//学生和老师改自己的昵称
+function bindNickname() {
+    var btn = document.getElementById('nicknameBtn');
+    if (!btn) {
+        return;
+    }
+    btn.addEventListener('click', async function () {
+        if (!currentUser) {
+            return;
+        }
+        var name = prompt('请输入新的昵称', currentUser.realName || '');
+        if (name == null) {
+            return;
+        }
+        name = name.trim();
+        if (!name) {
+            toast('昵称不能为空', true);
+            return;
+        }
+        var result = await apiPost('api/profile', { realName: name });
+        if (result.body.code === 'SUCCESS') {
+            currentUser.realName = result.body.data.realName;
+            var nameBox = document.getElementById('userName');
+            if (nameBox) {
+                nameBox.textContent = currentUser.realName;
+            }
+            toast('昵称已修改');
+        } else {
+            toast(result.body.message || '修改失败', true);
+        }
     });
 }
 
@@ -210,5 +243,6 @@ function checkinText(item) {
 
 document.addEventListener('DOMContentLoaded', function () {
     bindLogout();
+    bindNickname();
     markNav(document.body.getAttribute('data-nav') || '');
 });

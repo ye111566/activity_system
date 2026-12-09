@@ -24,7 +24,7 @@ public class AlertServlet extends ApiServlet {
             return;
         }
         try {
-            List<CheckinSession> list = checkinService.alerts(user.username);
+            List<CheckinSession> list = checkinService.alerts(user.userId);
             Json.write(response, 200, Json.ok("查询成功", Json.alerts(list)));
         } catch (Exception e) {
             serverError(response, e);

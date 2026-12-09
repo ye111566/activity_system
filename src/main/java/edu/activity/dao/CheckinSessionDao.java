@@ -62,11 +62,11 @@ public class CheckinSessionDao {
     }
 
     //学生通知用 只查自己报名了而且还没签到的活动
-    public List<CheckinSession> findActiveByUser(String username) {
+    public List<CheckinSession> findActiveByUser(String userId) {
         String sql = "SELECT cs.*, a.title AS activity_title "
                 + "FROM checkin_sessions cs "
                 + "JOIN activities a ON a.activity_id = cs.activity_id "
-                + "JOIN signups s ON s.activity_id = cs.activity_id AND s.username = ? "
+                + "JOIN signups s ON s.activity_id = cs.activity_id AND s.user_id = ? "
                 + "WHERE s.status = 'signed' "
                 + "AND (s.checkin_status IS NULL OR s.checkin_status = 'absent') "
                 + "AND NOW() BETWEEN cs.start_time AND cs.end_time "
@@ -74,7 +74,7 @@ public class CheckinSessionDao {
         List<CheckinSession> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     CheckinSession session = read(rs);

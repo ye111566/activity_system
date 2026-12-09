@@ -26,7 +26,7 @@ public class SignupServlet extends ApiServlet {
             return;
         }
         try {
-            List<Signup> list = signupService.mySignups(user.username);
+            List<Signup> list = signupService.mySignups(user.userId);
             Json.write(response, 200, Json.ok("查询成功", Json.signups(list)));
         } catch (Exception e) {
             serverError(response, e);

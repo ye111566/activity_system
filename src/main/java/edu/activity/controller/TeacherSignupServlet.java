@@ -49,13 +49,13 @@ public class TeacherSignupServlet extends ApiServlet {
             return;
         }
         int activityId = Params.getInt(request, "activityId");
-        String username = Params.get(request, "username");
-        if (activityId <= 0 || username.isEmpty()) {
+        String userId = Params.get(request, "userId");
+        if (activityId <= 0 || userId.isEmpty()) {
             Json.write(response, 400, Json.fail("INVALID_PARAMETER", "参数不完整"));
             return;
         }
         try {
-            checkinService.teacherCheckin(teacher, activityId, username);
+            checkinService.teacherCheckin(teacher, activityId, userId);
             Json.write(response, 200, Json.ok("补签成功"));
         } catch (ServiceException e) {
             fail(response, e);

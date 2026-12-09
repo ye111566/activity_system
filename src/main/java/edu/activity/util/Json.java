@@ -40,7 +40,7 @@ public final class Json {
     }
 
     public static String user(User user) {
-        return "{\"username\":" + str(user.username)
+        return "{\"userId\":" + str(user.userId)
                 + ",\"realName\":" + str(user.realName)
                 + ",\"role\":" + str(user.role)
                 + ",\"createTime\":" + str(time(user.createTime)) + "}";
@@ -114,7 +114,7 @@ public final class Json {
                     .append(",\"location\":").append(str(s.location))
                     .append(",\"startTime\":").append(str(time(s.startTime)))
                     .append(",\"endTime\":").append(str(time(s.endTime)))
-                    .append(",\"username\":").append(str(s.username))
+                    .append(",\"userId\":").append(str(s.userId))
                     .append(",\"realName\":").append(str(s.realName))
                     .append(",\"signTime\":").append(str(time(s.signTime)))
                     .append(",\"status\":").append(str(s.status))

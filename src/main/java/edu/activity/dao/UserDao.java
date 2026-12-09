@@ -13,12 +13,12 @@ import java.util.List;
 
 public class UserDao {
 
-    public User findByUsername(String username) {
-        String sql = "SELECT username, password, real_name, role, create_time "
-                + "FROM users WHERE username = ?";
+    public User findByUserId(String userId) {
+        String sql = "SELECT user_id, password, real_name, role, create_time "
+                + "FROM users WHERE user_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? read(rs) : null;
             }
@@ -28,11 +28,11 @@ public class UserDao {
     }
 
     //管理员和注册都走这里 角色只能是student或者teacher
-    public void insert(String username, String password, String realName, String role) {
-        String sql = "INSERT INTO users (username, password, real_name, role) VALUES (?, ?, ?, ?)";
+    public void insert(String userId, String password, String realName, String role) {
+        String sql = "INSERT INTO users (user_id, password, real_name, role) VALUES (?, ?, ?, ?)";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, userId);
             ps.setString(2, password);
             ps.setString(3, realName);
             ps.setString(4, role);
@@ -42,24 +42,36 @@ public class UserDao {
         }
     }
 
-    public void update(String username, String password, String realName) {
-        String sql = "UPDATE users SET password = ?, real_name = ? WHERE username = ?";
+    public void update(String userId, String password, String realName) {
+        String sql = "UPDATE users SET password = ?, real_name = ? WHERE user_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, password);
             ps.setString(2, realName);
-            ps.setString(3, username);
+            ps.setString(3, userId);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("修改用户失败", e);
         }
     }
 
-    public void delete(String username) {
-        String sql = "DELETE FROM users WHERE username = ? AND role <> 'admin'";
+    public void updateRealName(String userId, String realName) {
+        String sql = "UPDATE users SET real_name = ? WHERE user_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, realName);
+            ps.setString(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("修改昵称失败", e);
+        }
+    }
+
+    public void delete(String userId) {
+        String sql = "DELETE FROM users WHERE user_id = ? AND role <> 'admin'";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("删除用户失败", e);
@@ -68,8 +80,8 @@ public class UserDao {
 
     //role传空字符串就是查所有老师和学生
     public List<User> list(String role) {
-        String sql = "SELECT username, password, real_name, role, create_time FROM users "
-                + "WHERE role <> 'admin' AND (? = '' OR role = ?) ORDER BY role DESC, username";
+        String sql = "SELECT user_id, password, real_name, role, create_time FROM users "
+                + "WHERE role <> 'admin' AND (? = '' OR role = ?) ORDER BY role DESC, user_id";
         List<User> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -88,7 +100,7 @@ public class UserDao {
 
     private User read(ResultSet rs) throws SQLException {
         User user = new User();
-        user.username = rs.getString("username");
+        user.userId = rs.getString("user_id");
         user.password = rs.getString("password");
         user.realName = rs.getString("real_name");
         user.role = rs.getString("role");

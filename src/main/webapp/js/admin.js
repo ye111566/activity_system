@@ -1,7 +1,7 @@
 (function () {
     var userForm = document.getElementById('userForm');
     var userFormTitle = document.getElementById('userFormTitle');
-    var uUsername = document.getElementById('uUsername');
+    var uUserId = document.getElementById('uUserId');
     var uPassword = document.getElementById('uPassword');
     var uRole = document.getElementById('uRole');
     var uRealName = document.getElementById('uRealName');
@@ -35,13 +35,13 @@
         }
         userRows.innerHTML = list.map(function (u) {
             return '<tr>' +
-                '<td>' + esc(u.username) + '</td>' +
+                '<td>' + esc(u.userId) + '</td>' +
                 '<td>' + esc(u.realName) + '</td>' +
                 '<td>' + roleText(u.role) + '</td>' +
                 '<td>' + formatTime(u.createTime) + '</td>' +
                 '<td><div class="list-actions">' +
-                '<button class="btn small" data-act="edit-user" data-user="' + esc(u.username) + '">修改</button>' +
-                '<button class="btn small danger" data-act="delete-user" data-user="' + esc(u.username) + '">删除</button>' +
+                '<button class="btn small" data-act="edit-user" data-user="' + esc(u.userId) + '">修改</button>' +
+                '<button class="btn small danger" data-act="delete-user" data-user="' + esc(u.userId) + '">删除</button>' +
                 '</div></td>' +
                 '</tr>';
         }).join('');
@@ -63,7 +63,7 @@
     function resetUserForm() {
         editingUser = null;
         userForm.reset();
-        uUsername.disabled = false;
+        uUserId.disabled = false;
         uRole.disabled = false;
         uPassword.placeholder = '4到32位';
         userFormTitle.textContent = '新建账号';
@@ -71,40 +71,40 @@
         cancelUserEditBtn.hidden = true;
     }
 
-    function editUser(username) {
+    function editUser(userId) {
         var found = null;
         apiGet('api/admin/users').then(function (result) {
             if (result.body.code !== 'SUCCESS') {
                 return;
             }
             (result.body.data || []).forEach(function (u) {
-                if (u.username === username) {
+                if (u.userId === userId) {
                     found = u;
                 }
             });
             if (!found) {
                 return;
             }
-            editingUser = found.username;
-            uUsername.value = found.username;
-            uUsername.disabled = true;
+            editingUser = found.userId;
+            uUserId.value = found.userId;
+            uUserId.disabled = true;
             uPassword.value = '';
             uPassword.placeholder = '留空就不修改密码';
             uRole.value = found.role;
             uRole.disabled = true;
             uRealName.value = found.realName;
-            userFormTitle.textContent = '修改账号 ' + found.username;
+            userFormTitle.textContent = '修改账号 ' + found.userId;
             userSubmitBtn.textContent = '保存修改';
             cancelUserEditBtn.hidden = false;
             document.getElementById('users').scrollIntoView({ behavior: 'smooth' });
         });
     }
 
-    async function deleteUser(username) {
-        if (!confirm('确定删除账号 ' + username + ' 吗 老师删除以后他的活动和报名记录也会一起删掉')) {
+    async function deleteUser(userId) {
+        if (!confirm('确定删除账号 ' + userId + ' 吗 老师删除以后他的活动和报名记录也会一起删掉')) {
             return;
         }
-        var result = await apiPost('api/admin/users', { action: 'delete', username: username });
+        var result = await apiPost('api/admin/users', { action: 'delete', userId: userId });
         if (result.body.code === 'SUCCESS') {
             toast('账号已删除');
             loadUsers();
@@ -118,12 +118,12 @@
         event.preventDefault();
         var data = {
             action: editingUser ? 'update' : 'create',
-            username: uUsername.value.trim(),
+            userId: uUserId.value.trim(),
             password: uPassword.value,
             role: uRole.value,
             realName: uRealName.value.trim()
         };
-        if (!data.username) {
+        if (!data.userId) {
             toast('账号不能为空', true);
             return;
         }
@@ -148,11 +148,11 @@
         if (!btn) {
             return;
         }
-        var username = btn.getAttribute('data-user');
+        var userId = btn.getAttribute('data-user');
         if (btn.getAttribute('data-act') === 'edit-user') {
-            editUser(username);
+            editUser(userId);
         } else {
-            deleteUser(username);
+            deleteUser(userId);
         }
     });
 
@@ -224,14 +224,14 @@
                     : (s.checkinType === 'admin' ? '管理员修改' : '-'));
             var buttons = '';
             if (s.status === 'signed') {
-                buttons = '<button class="btn small" data-act="set" data-user="' + esc(s.username)
+                buttons = '<button class="btn small" data-act="set" data-user="' + esc(s.userId)
                     + '" data-status="present">设为签到</button>' +
-                    '<button class="btn small danger" data-act="set" data-user="' + esc(s.username)
+                    '<button class="btn small danger" data-act="set" data-user="' + esc(s.userId)
                     + '" data-status="absent">设为缺勤</button>';
             }
             return '<tr>' +
                 '<td>' + esc(s.realName) + '</td>' +
-                '<td>' + esc(s.username) + '</td>' +
+                '<td>' + esc(s.userId) + '</td>' +
                 '<td>' + (s.status === 'signed' ? '已报名' : '已取消') + '</td>' +
                 '<td><span class="' + statusClass(checkin) + '">' + checkin + '</span></td>' +
                 '<td>' + formatTime(s.checkinTime) + '</td>' +
@@ -282,7 +282,7 @@
         btn.disabled = true;
         var result = await apiPost('api/admin/signups', {
             activityId: attendeeActivityId,
-            username: btn.getAttribute('data-user'),
+            userId: btn.getAttribute('data-user'),
             status: btn.getAttribute('data-status')
         });
         if (result.body.code === 'SUCCESS') {

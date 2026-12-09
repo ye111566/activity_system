@@ -20,7 +20,7 @@ public class RegisterServlet extends ApiServlet {
             throws IOException {
         request.setCharacterEncoding("UTF-8");
         try {
-            userService.register(Params.get(request, "username"), Params.get(request, "password"),
+            userService.register(Params.get(request, "userId"), Params.get(request, "password"),
                     Params.get(request, "role"));
             Json.write(response, 200, Json.ok("注册成功,请登录"));
         } catch (ServiceException e) {

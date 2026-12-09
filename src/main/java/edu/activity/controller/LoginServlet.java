@@ -27,7 +27,7 @@ public class LoginServlet extends ApiServlet {
             oldSession.invalidate();
         }
         try {
-            User user = userService.login(Params.get(request, "username"),
+            User user = userService.login(Params.get(request, "userId"),
                     Params.get(request, "password"));
 
             HttpSession session = request.getSession(true);

@@ -13,12 +13,12 @@ import java.util.List;
 
 public class SignupDao {
 
-    public Signup find(int activityId, String username) {
-        String sql = "SELECT * FROM signups WHERE activity_id = ? AND username = ?";
+    public Signup find(int activityId, String userId) {
+        String sql = "SELECT * FROM signups WHERE activity_id = ? AND user_id = ?";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, activityId);
-            ps.setString(2, username);
+            ps.setString(2, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? read(rs) : null;
             }
@@ -27,13 +27,13 @@ public class SignupDao {
         }
     }
 
-    public void insert(int activityId, String username, LocalDateTime signTime) {
-        String sql = "INSERT INTO signups (activity_id, username, sign_time, status) "
+    public void insert(int activityId, String userId, LocalDateTime signTime) {
+        String sql = "INSERT INTO signups (activity_id, user_id, sign_time, status) "
                 + "VALUES (?, ?, ?, 'signed')";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, activityId);
-            ps.setString(2, username);
+            ps.setString(2, userId);
             ps.setObject(3, signTime);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -98,7 +98,7 @@ public class SignupDao {
         }
     }
 
-    public List<Signup> listByUser(String username) {
+    public List<Signup> listByUser(String userId) {
         String sql = "SELECT s.*, a.title AS activity_title, a.category, a.location, "
                 + "a.start_time, a.end_time, "
                 + "(SELECT cs.session_id FROM checkin_sessions cs "
@@ -110,11 +110,11 @@ public class SignupDao {
                 + "AND NOW() BETWEEN cs.start_time AND cs.end_time "
                 + "ORDER BY cs.session_id DESC LIMIT 1) AS active_session_end "
                 + "FROM signups s JOIN activities a ON a.activity_id = s.activity_id "
-                + "WHERE s.username = ? ORDER BY a.start_time DESC";
+                + "WHERE s.user_id = ? ORDER BY a.start_time DESC";
         List<Signup> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Signup s = read(rs);
@@ -139,7 +139,7 @@ public class SignupDao {
         String sql = "SELECT s.*, u.real_name, a.title AS activity_title, a.category, "
                 + "a.location, a.start_time, a.end_time "
                 + "FROM signups s "
-                + "JOIN users u ON u.username = s.username "
+                + "JOIN users u ON u.user_id = s.user_id "
                 + "JOIN activities a ON a.activity_id = s.activity_id "
                 + "WHERE s.activity_id = ? ORDER BY s.sign_time";
         List<Signup> list = new ArrayList<>();
@@ -168,7 +168,7 @@ public class SignupDao {
         Signup s = new Signup();
         s.id = rs.getInt("signup_id");
         s.activityId = rs.getInt("activity_id");
-        s.username = rs.getString("username");
+        s.userId = rs.getString("user_id");
         s.signTime = rs.getObject("sign_time", LocalDateTime.class);
         s.status = rs.getString("status");
         s.checkinStatus = rs.getString("checkin_status");

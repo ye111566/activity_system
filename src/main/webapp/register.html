@@ -11,14 +11,14 @@
 <div class="login-box">
     <div class="login-head">
         <img src="favicon.svg" alt="">
-        <h1>注册账号</h1>
+        <h1>注册</h1>
     </div>
-    <p class="login-sub">用户名可以用学号或者工号 昵称注册后由管理员修改</p>
+    <p class="login-sub">用户ID可以用学号或者工号 昵称注册以后可以自己改</p>
 
     <form id="registerForm" novalidate>
         <div class="field">
-            <label for="username">用户名</label>
-            <input id="username" type="text" maxlength="32"
+            <label for="userId">用户ID</label>
+            <input id="userId" type="text" maxlength="32"
                    autocomplete="username" placeholder="3到32位字母数字下划线" autofocus>
         </div>
         <div class="field">
@@ -27,7 +27,7 @@
                    autocomplete="new-password" placeholder="4到32位">
         </div>
         <div class="field">
-            <label for="role">账号类型</label>
+            <label for="role">角色</label>
             <select id="role">
                 <option value="student">学生</option>
                 <option value="teacher">老师</option>
