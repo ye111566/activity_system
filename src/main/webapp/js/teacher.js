@@ -164,13 +164,13 @@
             var checkin = checkinText(s);
             var canCheckin = s.status === 'signed' && s.checkinStatus !== 'present';
             var action = canCheckin
-                ? '<button class="btn small primary" data-act="manual" data-user="' + esc(s.username) + '">补签</button>'
+                ? '<button class="btn small primary" data-act="manual" data-user="' + esc(s.userId) + '">补签</button>'
                 : '';
             var type = s.checkinType === 'code' ? '口令签到'
                 : (s.checkinType === 'teacher' ? '老师补签' : (s.checkinType === 'admin' ? '管理员修改' : '-'));
             return '<tr>' +
                 '<td>' + esc(s.realName) + '</td>' +
-                '<td>' + esc(s.username) + '</td>' +
+                '<td>' + esc(s.userId) + '</td>' +
                 '<td>' + formatTime(s.signTime) + '</td>' +
                 '<td>' + (s.status === 'signed' ? '已报名' : '已取消') + '</td>' +
                 '<td><span class="' + statusClass(checkin) + '">' + checkin + '</span></td>' +
@@ -287,11 +287,11 @@
         if (!btn) {
             return;
         }
-        var username = btn.getAttribute('data-user');
+        var userId = btn.getAttribute('data-user');
         btn.disabled = true;
         var result = await apiPost('api/teacher/signups', {
             activityId: attendeeActivityId,
-            username: username
+            userId: userId
         });
         if (result.body.code === 'SUCCESS') {
             toast('补签成功');

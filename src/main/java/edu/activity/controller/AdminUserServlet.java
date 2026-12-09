@@ -41,17 +41,17 @@ public class AdminUserServlet extends ApiServlet {
         }
         try {
             String action = Params.get(request, "action");
-            String username = Params.get(request, "username");
+            String userId = Params.get(request, "userId");
             if ("create".equals(action)) {
-                adminUserService.create(username, Params.get(request, "password"),
+                adminUserService.create(userId, Params.get(request, "password"),
                         Params.get(request, "realName"), Params.get(request, "role"));
                 Json.write(response, 200, Json.ok("账号已创建"));
             } else if ("update".equals(action)) {
-                adminUserService.update(username, Params.get(request, "password"),
+                adminUserService.update(userId, Params.get(request, "password"),
                         Params.get(request, "realName"));
                 Json.write(response, 200, Json.ok("账号已修改"));
             } else if ("delete".equals(action)) {
-                adminUserService.delete(username);
+                adminUserService.delete(userId);
                 Json.write(response, 200, Json.ok("账号已删除"));
             } else {
                 throw new ServiceException("INVALID_PARAMETER", "操作类型不正确");

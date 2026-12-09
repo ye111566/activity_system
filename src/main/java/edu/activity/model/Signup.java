@@ -6,7 +6,7 @@ public class Signup {
 
     public int id;
     public int activityId;
-    public String username;
+    public String userId;
     public LocalDateTime signTime;
     public String status;
     public String checkinStatus;

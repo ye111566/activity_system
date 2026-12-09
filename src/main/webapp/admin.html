@@ -35,14 +35,14 @@
         <div class="panel-head">
             <div>
                 <h2 id="userFormTitle">新建账号</h2>
-                <p>账号和角色建好以后不能改 只能改密码和昵称</p>
+                <p>用户ID和角色建好以后不能改 只能改密码和昵称</p>
             </div>
         </div>
         <div class="panel-body">
             <form id="userForm" class="form-grid" novalidate>
                 <div class="field">
-                    <label for="uUsername">账号</label>
-                    <input id="uUsername" type="text" maxlength="32" autocomplete="off"
+                    <label for="uUserId">用户ID</label>
+                    <input id="uUserId" type="text" maxlength="32" autocomplete="off"
                            placeholder="学号或者工号">
                 </div>
                 <div class="field">
@@ -51,7 +51,7 @@
                            placeholder="4到32位">
                 </div>
                 <div class="field">
-                    <label for="uRole">账号类型</label>
+                    <label for="uRole">角色</label>
                     <select id="uRole">
                         <option value="student">学生</option>
                         <option value="teacher">老师</option>
@@ -59,7 +59,7 @@
                 </div>
                 <div class="field">
                     <label for="uRealName">昵称</label>
-                    <input id="uRealName" type="text" maxlength="50" placeholder="不填就用用户名">
+                    <input id="uRealName" type="text" maxlength="50" placeholder="不填就用用户ID">
                 </div>
                 <div class="form-actions full">
                     <button id="userSubmitBtn" class="btn primary" type="submit">创建账号</button>
@@ -72,7 +72,7 @@
                 <table>
                     <thead>
                     <tr>
-                        <th>账号</th>
+                        <th>用户ID</th>
                         <th>昵称</th>
                         <th>角色</th>
                         <th>注册时间</th>
@@ -124,7 +124,7 @@
                     <thead>
                     <tr>
                         <th>姓名</th>
-                        <th>账号</th>
+                        <th>用户ID</th>
                         <th>报名状态</th>
                         <th>签到状态</th>
                         <th>签到时间</th>

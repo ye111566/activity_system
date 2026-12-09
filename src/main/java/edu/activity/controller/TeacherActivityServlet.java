@@ -27,7 +27,7 @@ public class TeacherActivityServlet extends ApiServlet {
             return;
         }
         try {
-            List<Activity> list = activityService.listForTeacher(teacher.username);
+            List<Activity> list = activityService.listForTeacher(teacher.userId);
             Json.write(response, 200, Json.ok("查询成功", Json.activities(list, true)));
         } catch (Exception e) {
             serverError(response, e);

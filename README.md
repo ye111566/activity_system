@@ -14,12 +14,14 @@
 - 活动列表 可以按名称搜索 按状态筛选
 - 活动详情 报名 取消报名
 - 我的报名 查看报名和签到状态
+- 修改自己的昵称
 - 老师发布签到以后 打开的页面会在 5 秒内弹窗提示
 - 在我的报名或者活动详情输入 4 位数字口令签到
 
 ### 老师
 
 - 注册 登录 退出
+- 修改自己的昵称
 - 创建活动
 - 修改活动 只能改自己发布的
 - 删除活动 只能删自己发布的 删除以后报名和签到记录一起删
@@ -37,9 +39,15 @@
 
 ### 注册
 
-注册只要用户名 密码 选学生或者老师
-注册以后昵称默认就是用户名 管理员可以改
+注册只要用户ID 密码 选学生或者老师
+注册以后昵称默认就是用户ID 学生和老师可以自己改
 管理员账号不开放注册 也不允许被删除
+
+### 用户ID和昵称
+
+- 用户ID是登录用的 注册 登录 管理员建账号都用它 建好以后不能改
+- 昵称是页面上显示的名字 数据库里是 real_name 学生和老师可以在页面右上角自己改
+- 管理员可以改学生和老师的昵称 但是不能改用户ID和角色
 
 ## 2 环境
 
@@ -106,7 +114,7 @@ activity_system/
 `users` 三种账号都放在这里
 
 ```sql
-username    varchar(32) 主键 学号 工号或者管理员账号
+user_id     varchar(32) 主键 学号 工号或者管理员ID
 password    varchar(64) 密码 演示项目明文存的
 real_name   varchar(50) 昵称
 role        varchar(10) student teacher admin
@@ -135,7 +143,7 @@ create_time datetime
 ```sql
 signup_id      int 自增主键
 activity_id    int 活动id
-username       varchar(32) 学生账号
+user_id        varchar(32) 学生用户ID
 sign_time      datetime 报名时间
 status         varchar(20) signed 已报名 cancelled 已取消
 checkin_status varchar(10) present 已签到 absent 缺勤 null 没签
@@ -157,13 +165,12 @@ create_time datetime
 
 ### 4.2 约束和删除规则
 
-- `signups` 的 `(activity_id, username)` 有唯一索引 同一个人不能重复报名
+- `signups` 的 `(activity_id, user_id)` 有唯一索引 同一个人不能重复报名
 - 取消报名只改 status 取消以后再次报名是 update 原来那一行
-- `signups.activity_id` 和 `signups.username` 都是级联删除 删除活动或者学生账号的时候报名记录会自动删
+- `signups.activity_id` 和 `signups.user_id` 都是级联删除 删除活动或者学生账号的时候报名记录会自动删
 - `checkin_sessions` 跟着活动级联删除 老师账号删了 他的活动 签到 报名也一起删掉
 - 管理员账号不能通过接口删除或者修改
 - 活动时间有检查约束 报名截止不能晚于活动开始 开始必须早于结束
-
 ### 4.3 业务规则
 
 - 报名 当前时间要在 sign_start 和 sign_end 之间 已报名人数小于 capacity 重复报名会被拒绝
@@ -172,6 +179,7 @@ create_time datetime
 - 发布签到 活动不能已经结束 同一个活动同一时间只能有一个进行中的签到
 - 签到 必须有正在进行的签到 口令要和签到的一致 学生要报名了 并且没签过
 - 补签 老师只能给自己的活动补签 补签以后状态是 present 类型是 teacher
+- 昵称 学生和老师只能改自己的 改完 session 里的用户信息也一起更新
 - 管理员改状态 直接覆盖 checkin_status 改成 present 的时候签到时间取当前时间 类型是 admin 改成 absent 的时候签到时间清空
 - 学生端每 5 秒请求一次 `api/alerts` 有新签到就 alert 弹窗 同一个签到只弹一次
 - 管理员删除老师以后 这个老师的活动和签到会级联删除 页面上会有确认提示
@@ -228,10 +236,11 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
-| POST | /api/register | 公开 | username password role student/teacher |
-| POST | /api/login | 公开 | username password |
+| POST | /api/register | 公开 | userId password role student/teacher |
+| POST | /api/login | 公开 | userId password |
 | POST | /api/logout | 登录 | 退出 |
 | GET | /api/me | 登录 | 当前用户 |
+| POST | /api/profile | 学生 老师 | realName 修改自己的昵称 |
 | GET | /api/activities | 学生 | keyword 可选 id 传了就是详情 |
 | GET | /api/signups | 学生 | 我的报名 带 activeSessionId |
 | POST | /api/signups | 学生 | activityId 报名 action=cancel 取消 |
@@ -241,23 +250,23 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | POST | /api/teacher/activities | 老师 | action=save 新增修改 action=delete 删除 |
 | POST | /api/teacher/checkin | 老师 | activityId mode=random/fixed code minutes |
 | GET | /api/teacher/signups | 老师 | activityId 报名名单 |
-| POST | /api/teacher/signups | 老师 | activityId username 补签 |
+| POST | /api/teacher/signups | 老师 | activityId userId 补签 |
 | GET | /api/admin/users | 管理员 | 学生和老师账号 |
 | POST | /api/admin/users | 管理员 | action=create/update/delete |
 | GET | /api/admin/activities | 管理员 | 全部活动 |
 | POST | /api/admin/activities | 管理员 | action=delete id |
 | GET | /api/admin/signups | 管理员 | activityId 名单 |
-| POST | /api/admin/signups | 管理员 | activityId username status=present/absent |
+| POST | /api/admin/signups | 管理员 | activityId userId status=present/absent |
 
 主要错误码
 
 | code | http | 含义 |
 | --- | --- | --- |
 | INVALID_PARAMETER | 400 | 参数不对 |
-| INVALID_CREDENTIALS | 401 | 用户名或密码错 |
+| INVALID_CREDENTIALS | 401 | 用户ID或密码错 |
 | UNAUTHORIZED | 401 | 没登录 |
 | FORBIDDEN | 403 | 角色不对或者不是自己的活动 |
-| USERNAME_EXISTS | 400 | 用户名已存在 |
+| USER_ID_EXISTS | 400 | 用户ID已存在 |
 | ROLE_INVALID | 400 | 注册或者创建账号的角色不对 |
 | NOT_FOUND | 400 | 活动或者账号不存在 |
 | ALREADY_SIGNED | 400 | 已经报过名 |
@@ -348,7 +357,7 @@ run.bat
 | 编号 | 测试内容 | 结果 |
 | --- | --- | --- |
 | T01 | 注册学生 stu_test | 成功 登录后角色 student |
-| T02 | 重复注册同一个用户名 | 400 USERNAME_EXISTS |
+| T02 | 重复注册同一个用户ID | 400 USER_ID_EXISTS |
 | T03 | 注册时选 admin | 400 ROLE_INVALID |
 | T04 | 学生 老师 管理员分别登录 | 角色都返回正确 |
 | T05 | 学生查活动列表 | 7 个活动 详情带签到状态和签到截止时间 |
@@ -374,6 +383,10 @@ run.bat
 | T25 | 删除报过名的学生账号 | 成功 报名记录一起删掉 |
 | T26 | mvn clean package | BUILD SUCCESS |
 | T27 | 删掉 .mysql .tomcat 后跑 run.bat | 自动建库 部署 登录接口都正常 |
+| T28 | 学生改自己的昵称 | 成功 /api/me 返回新昵称 |
+| T29 | 老师改自己的昵称 | 成功 活动列表里的负责老师名字跟着变 |
+| T30 | 管理员调 /api/profile | 403 管理员不能在这里改昵称 |
+| T31 | 用户ID登录 注册 重复注册 | 都成功 重复注册返回 USER_ID_EXISTS |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程

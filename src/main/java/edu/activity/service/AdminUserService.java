@@ -13,23 +13,23 @@ public class AdminUserService {
         return userDao.list(role);
     }
 
-    public void create(String username, String password, String realName, String role) {
+    public void create(String userId, String password, String realName, String role) {
         if (!"student".equals(role) && !"teacher".equals(role)) {
             throw new ServiceException("ROLE_INVALID", "只能创建学生或者老师账号");
         }
-        UserService.checkUsername(username);
+        UserService.checkUserId(userId);
         UserService.checkPassword(password);
-        if (userDao.findByUsername(username) != null) {
-            throw new ServiceException("USERNAME_EXISTS", "这个用户名已经存在了");
+        if (userDao.findByUserId(userId) != null) {
+            throw new ServiceException("USER_ID_EXISTS", "这个用户ID已经存在了");
         }
-        String name = realName.isEmpty() ? username : realName;
+        String name = realName.isEmpty() ? userId : realName;
         checkName(name);
-        userDao.insert(username, password, name, role);
+        userDao.insert(userId, password, name, role);
     }
 
     //密码留空就是不改
-    public void update(String username, String password, String realName) {
-        User user = userDao.findByUsername(username);
+    public void update(String userId, String password, String realName) {
+        User user = userDao.findByUserId(userId);
         if (user == null) {
             throw new ServiceException("NOT_FOUND", "账号不存在");
         }
@@ -43,11 +43,11 @@ public class AdminUserService {
         }
         String newName = realName.isEmpty() ? user.realName : realName;
         checkName(newName);
-        userDao.update(username, newPassword, newName);
+        userDao.update(userId, newPassword, newName);
     }
 
-    public void delete(String username) {
-        User user = userDao.findByUsername(username);
+    public void delete(String userId) {
+        User user = userDao.findByUserId(userId);
         if (user == null) {
             throw new ServiceException("NOT_FOUND", "账号不存在");
         }
@@ -55,7 +55,7 @@ public class AdminUserService {
             throw new ServiceException("FORBIDDEN", "不能删除管理员账号");
         }
         //外键是级联的 老师删掉以后他的活动报名签到也会一起删
-        userDao.delete(username);
+        userDao.delete(userId);
     }
 
     private void checkName(String realName) {

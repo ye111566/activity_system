@@ -23,12 +23,12 @@ DROP TABLE IF EXISTS activities;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
-    username    VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
+    user_id     VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
     password    VARCHAR(64) COLLATE utf8mb4_bin NOT NULL,
     real_name   VARCHAR(50) NOT NULL,
     role        VARCHAR(10) NOT NULL DEFAULT 'student',
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (username),
+    PRIMARY KEY (user_id),
     CONSTRAINT chk_users_role CHECK (role IN ('student', 'teacher', 'admin'))
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
@@ -50,7 +50,7 @@ CREATE TABLE activities (
     PRIMARY KEY (activity_id),
     KEY idx_activities_teacher (create_by),
     KEY idx_activities_start (start_time),
-    CONSTRAINT fk_activities_user FOREIGN KEY (create_by) REFERENCES users (username) ON DELETE CASCADE,
+    CONSTRAINT fk_activities_user FOREIGN KEY (create_by) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_activities_capacity CHECK (capacity > 0),
     CONSTRAINT chk_activities_time CHECK (start_time < end_time AND sign_start <= sign_end AND sign_end <= start_time)
 ) ENGINE = InnoDB
@@ -60,17 +60,17 @@ CREATE TABLE activities (
 CREATE TABLE signups (
     signup_id      INT NOT NULL AUTO_INCREMENT,
     activity_id    INT NOT NULL,
-    username       VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
+    user_id        VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
     sign_time      DATETIME NOT NULL,
     status         VARCHAR(20) NOT NULL DEFAULT 'signed',
     checkin_status VARCHAR(10) DEFAULT NULL,
     checkin_time   DATETIME DEFAULT NULL,
     checkin_type   VARCHAR(10) DEFAULT NULL,
     PRIMARY KEY (signup_id),
-    UNIQUE KEY uk_signups_activity_user (activity_id, username),
-    KEY idx_signups_username (username),
+    UNIQUE KEY uk_signups_activity_user (activity_id, user_id),
+    KEY idx_signups_user (user_id),
     CONSTRAINT fk_signups_activity FOREIGN KEY (activity_id) REFERENCES activities (activity_id) ON DELETE CASCADE,
-    CONSTRAINT fk_signups_user FOREIGN KEY (username) REFERENCES users (username) ON DELETE CASCADE,
+    CONSTRAINT fk_signups_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_signups_status CHECK (status IN ('signed', 'cancelled')),
     CONSTRAINT chk_signups_checkin_status CHECK (checkin_status IS NULL OR checkin_status IN ('present', 'absent')),
     CONSTRAINT chk_signups_checkin_type CHECK (checkin_type IS NULL OR checkin_type IN ('code', 'teacher', 'admin'))
@@ -89,13 +89,13 @@ CREATE TABLE checkin_sessions (
     PRIMARY KEY (session_id),
     KEY idx_sessions_activity (activity_id, end_time),
     CONSTRAINT fk_sessions_activity FOREIGN KEY (activity_id) REFERENCES activities (activity_id) ON DELETE CASCADE,
-    CONSTRAINT fk_sessions_user FOREIGN KEY (create_by) REFERENCES users (username) ON DELETE CASCADE,
+    CONSTRAINT fk_sessions_user FOREIGN KEY (create_by) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_sessions_time CHECK (start_time < end_time)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_bin;
 
-INSERT INTO users (username, password, real_name, role) VALUES
+INSERT INTO users (user_id, password, real_name, role) VALUES
     ('admin', 'admin123', '系统管理员', 'admin'),
     ('t1001', '123456', '王老师', 'teacher'),
     ('t1002', '123456', '李老师', 'teacher'),
@@ -152,7 +152,7 @@ ON DUPLICATE KEY UPDATE
     description = new.description,
     create_by = new.create_by;
 
-INSERT INTO signups (signup_id, activity_id, username, sign_time, status,
+INSERT INTO signups (signup_id, activity_id, user_id, sign_time, status,
                      checkin_status, checkin_time, checkin_type) VALUES
     (1, 1, '20260001', DATE_SUB(NOW(), INTERVAL 1 DAY), 'signed', NULL, NULL, NULL),
     (2, 1, '20260002', DATE_SUB(NOW(), INTERVAL 1 DAY), 'signed', NULL, NULL, NULL),

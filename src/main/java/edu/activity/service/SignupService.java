@@ -23,7 +23,7 @@ public class SignupService {
         if (now.isBefore(a.signStart) || now.isAfter(a.signEnd)) {
             throw new ServiceException("SIGNUP_CLOSED", "当前不在报名时间内");
         }
-        Signup old = signupDao.find(activityId, user.username);
+        Signup old = signupDao.find(activityId, user.userId);
         if (old != null && "signed".equals(old.status)) {
             throw new ServiceException("ALREADY_SIGNED", "你已经报过名了");
         }
@@ -31,7 +31,7 @@ public class SignupService {
             throw new ServiceException("FULL", "名额已满");
         }
         if (old == null) {
-            signupDao.insert(activityId, user.username, now);
+            signupDao.insert(activityId, user.userId, now);
         } else {
             signupDao.reSignup(old.id, now);
         }
@@ -42,7 +42,7 @@ public class SignupService {
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        Signup signup = signupDao.find(activityId, user.username);
+        Signup signup = signupDao.find(activityId, user.userId);
         if (signup == null || !"signed".equals(signup.status)) {
             throw new ServiceException("NOT_SIGNED", "你没有报名这个活动");
         }
@@ -52,7 +52,7 @@ public class SignupService {
         signupDao.cancel(signup.id);
     }
 
-    public List<Signup> mySignups(String username) {
-        return signupDao.listByUser(username);
+    public List<Signup> mySignups(String userId) {
+        return signupDao.listByUser(userId);
     }
 }

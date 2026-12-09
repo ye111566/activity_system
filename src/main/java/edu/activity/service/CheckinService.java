@@ -44,7 +44,7 @@ public class CheckinService {
             finalCode = String.valueOf(1000 + random.nextInt(9000));
         }
 
-        int id = sessionDao.insert(activityId, finalCode, minutes, teacher.username);
+        int id = sessionDao.insert(activityId, finalCode, minutes, teacher.userId);
         CheckinSession session = sessionDao.findById(id);
         if (session == null) {
             throw new ServiceException("INTERNAL_ERROR", "发布签到失败");
@@ -65,7 +65,7 @@ public class CheckinService {
         if (!session.code.equals(code)) {
             throw new ServiceException("BAD_CODE", "签到口令不正确");
         }
-        Signup signup = signupDao.find(activityId, student.username);
+        Signup signup = signupDao.find(activityId, student.userId);
         if (signup == null || !"signed".equals(signup.status)) {
             throw new ServiceException("NOT_SIGNED", "你还没有报名这个活动");
         }
@@ -76,8 +76,8 @@ public class CheckinService {
     }
 
     //学生页面定时拉这个 有新签到就弹窗
-    public List<CheckinSession> alerts(String username) {
-        return sessionDao.findActiveByUser(username);
+    public List<CheckinSession> alerts(String userId) {
+        return sessionDao.findActiveByUser(userId);
     }
 
     public List<Signup> attendees(User teacher, int activityId) {
@@ -93,9 +93,9 @@ public class CheckinService {
     }
 
     //老师给没签到的人补签
-    public void teacherCheckin(User teacher, int activityId, String username) {
+    public void teacherCheckin(User teacher, int activityId, String userId) {
         requireOwn(teacher, activityId);
-        Signup signup = signupDao.find(activityId, username);
+        Signup signup = signupDao.find(activityId, userId);
         if (signup == null || !"signed".equals(signup.status)) {
             throw new ServiceException("NOT_SIGNED", "这个学生没有报名");
         }
@@ -106,14 +106,14 @@ public class CheckinService {
     }
 
     //管理员强制改成签到或者缺勤
-    public void adminSetStatus(int activityId, String username, String status) {
+    public void adminSetStatus(int activityId, String userId, String status) {
         if (!"present".equals(status) && !"absent".equals(status)) {
             throw new ServiceException("INVALID_PARAMETER", "状态只能是present或者absent");
         }
         if (activityDao.findById(activityId) == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        Signup signup = signupDao.find(activityId, username);
+        Signup signup = signupDao.find(activityId, userId);
         if (signup == null || !"signed".equals(signup.status)) {
             throw new ServiceException("NOT_SIGNED", "这个学生没有报名");
         }
@@ -129,7 +129,7 @@ public class CheckinService {
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
-        if (!a.createBy.equals(teacher.username)) {
+        if (!a.createBy.equals(teacher.userId)) {
             throw new ServiceException("FORBIDDEN", "只能操作自己发布的活动");
         }
         return a;

@@ -4,7 +4,7 @@
 
 - MySQL 9.2.0
 - 驱动 com.mysql:mysql-connector-j:9.2.0
-- 字符集 utf8mb4 排序规则 utf8mb4_bin 用户名区分大小写
+- 字符集 utf8mb4 排序规则 utf8mb4_bin 用户ID区分大小写
 
 用 run.bat 启动时 脚本会在项目目录的 `.mysql` 下初始化一个 MySQL 实例 端口 3308 并自动执行 init.sql 不用手动建库
 每次启动都会把演示数据恢复成初始值
@@ -32,25 +32,26 @@ mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=activity_app --password
 ## 表
 
 ```
-users(username, password, real_name, role, create_time)
+users(user_id, password, real_name, role, create_time)
 activities(activity_id, title, category, location, start_time, end_time,
            sign_start, sign_end, capacity, description, create_by, create_time)
-signups(signup_id, activity_id, username, sign_time, status,
+signups(signup_id, activity_id, user_id, sign_time, status,
         checkin_status, checkin_time, checkin_type)
 checkin_sessions(session_id, activity_id, code, start_time, end_time,
                  create_by, create_time)
 ```
 
 - role 的值是 student teacher admin
-- signups(activity_id, username) 有唯一索引 同一个人不能重复报名同一个活动
+- user_id 是登录用的用户ID 不能改 显示用的昵称是 real_name 学生和老师可以自己改
+- signups(activity_id, user_id) 有唯一索引 同一个人不能重复报名同一个活动
 - checkin_status 是 present 已签到 absent 缺勤 null 没签
 - checkin_type 是 code 学生输口令 teacher 老师补签 admin 管理员修改
 - signups 和 checkin_sessions 都跟着活动级联删除 删除老师账号会级联删掉他发布的活动
 - 活动取消做成了直接删除 没有软删除字段
 
-## 演示账号
+## 演示用户
 
-| 账号 | 密码 | 角色 |
+| 用户ID | 密码 | 角色 |
 | --- | --- | --- |
 | admin | admin123 | 管理员 |
 | t1001 | 123456 | 老师 王老师 |
