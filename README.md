@@ -237,6 +237,7 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 - 学生端和老师端每 5 秒请求一次自己角色的 pending 接口 服务端用事务 SELECT FOR UPDATE 把没弹过的 alert 领走 同一个 alert 只会被一个标签页拿到
 - 离线期间 alert 一直留在 notifications 里 delivered_time 是 null 下次登录以后哪个学生页面先轮询 就在哪个标签页弹
 - 多个 alert 按 created_time 和 notification_id 从早到晚返回 前端按这个顺序依次 alert
+- 同一个账号开多个标签页的时候 用 Web Locks 只让一个标签页轮询 弹 alert 和刷新 其它标签页不弹也不刷新 这个标签页关了以后另一个标签页自动接手
 - 一批 alert 全部弹完以后 如果这些 alert 没有打开签到页或者名单页 会自动刷新当前页面 让报名和签到数据立刻更新
 - 刷新放在所有弹窗之后 不会把还没弹出来的离线 alert 刷掉 没领走的通知还在数据库里 下次轮询继续弹
 - open_checkin 是 1 的 alert 前端会 window.open 到 activity.html?id=xxx&checkin=1 并 focus 新标签页 被浏览器拦截的时候会问要不要在当前页打开
@@ -504,6 +505,7 @@ run.bat
 | T63 | 老师强制把学生改成缺勤 | 学生收到 alert 内容是缺勤 并且 openCheckin 是 1 |
 | T64 | 学生申请加入活动 老师收到 alert | 通知带 activityId 老师弹窗可以打开对应活动名单直接审批 |
 | T65 | 在线收到不跳转页面的 alert | 这一批 alert 全部弹完以后当前页刷新 没弹的离线 alert 不会丢 |
+| T66 | 同一账号开两个标签页 老师通过申请 | 只有一个标签页弹 alert 并且刷新 另一个标签页不动 |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -519,6 +521,7 @@ run.bat
 - 签到结束后后台每 10 秒检查一次过期签到 没签到的人自动记缺勤并给学生发 alert 给老师发汇总
 - 老师也有消息中心和 alert 申请加入的时候老师在线会弹 弹窗上可以直接打开名单审批 离线下次登录补弹
 - 收到不跳转其他页面的 alert 以后会等这一批弹窗全部弹完再刷新当前页 签到或者名单页的 alert 不刷新
+- 同一账号开多个标签页时只有抢到 Web Locks 的那个标签页轮询和刷新 其它标签页保持不动
 - 所有消息和弹窗统一在 MessageService 里发 以后加事件只改这一个文件
 - 学生 老师 管理员的活动列表都显示活动ID 因为活动名称可能重名
 - 学生活动详情显示参与人昵称

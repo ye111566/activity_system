@@ -153,12 +153,38 @@ function showReviewDialog(item, done) {
 }
 
 //学生和老师页面每5秒领一次没弹过的alert 服务端保证一个通知只会被一个标签页领走
+//同一个账号开多个标签页的时候 用 Web Locks 只让一个标签页轮询和刷新
 var notificationStarted = false;
 function startNotificationPolling(pollUrl) {
     if (notificationStarted) {
         return;
     }
     notificationStarted = true;
+    var loopStarted = false;
+    function runLoop() {
+        if (loopStarted) {
+            return;
+        }
+        loopStarted = true;
+        startNotificationLoop(pollUrl);
+    }
+    if (navigator.locks && navigator.locks.request) {
+        navigator.locks.request('activity-alert-' + currentUser.userId,
+            { mode: 'exclusive' }, function () {
+                runLoop();
+                return new Promise(function () {
+                    //一直拿着锁 标签页关了或者刷新了才释放
+                });
+            }).catch(function () {
+                //浏览器不支持锁的时候退回当前标签页自己轮询
+                runLoop();
+            });
+        return;
+    }
+    runLoop();
+}
+
+function startNotificationLoop(pollUrl) {
     var timer = null;
     var running = false;
 
