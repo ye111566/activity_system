@@ -145,6 +145,22 @@ if exist "%CATALINA_BASE%\conf\Catalina" rmdir /s /q "%CATALINA_BASE%\conf\Catal
 for %%D in (logs temp webapps work) do (
     if not exist "%CATALINA_BASE%\%%D" mkdir "%CATALINA_BASE%\%%D"
 )
+netstat -ano | findstr ":8080 " | findstr "LISTENING" >nul
+if not errorlevel 1 (
+    echo [错误] 8080 已经被占用, 很可能是上一次的 Tomcat 没有关
+    echo        先在旧的 run.bat 窗口按 Ctrl+C
+    echo        或者执行下面两条命令关掉旧 Tomcat:
+    echo        set "CATALINA_HOME=%CATALINA_HOME%"
+    echo        set "CATALINA_BASE=%CATALINA_BASE%"
+    echo        "%CATALINA_HOME%\bin\shutdown.bat"
+    goto :fail
+)
+netstat -ano | findstr ":8005 " | findstr "LISTENING" >nul
+if not errorlevel 1 (
+    echo [错误] 8005 已经被占用, 很可能是上一次的 Tomcat 没有关
+    echo        先在旧的 run.bat 窗口按 Ctrl+C 再重新运行
+    goto :fail
+)
 if exist "%CATALINA_BASE%\webapps\activity_system" rmdir /s /q "%CATALINA_BASE%\webapps\activity_system"
 if exist "%CATALINA_BASE%\webapps\activity_system.war" del /q "%CATALINA_BASE%\webapps\activity_system.war"
 copy /y "target\activity_system.war" "%CATALINA_BASE%\webapps\activity_system.war" >nul
