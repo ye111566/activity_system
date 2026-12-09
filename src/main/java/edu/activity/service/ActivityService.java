@@ -59,6 +59,10 @@ public class ActivityService {
     //新增或修改活动,id大于0就是修改
     public void save(User teacher, Activity a) {
         check(a);
+        LocalDateTime now = LocalDateTime.now();
+        if (!a.startTime.isAfter(now)) {
+            throw new ServiceException("INVALID_PARAMETER", "活动开始时间要晚于当前时间");
+        }
         if (a.id > 0) {
             Activity old = activityDao.findById(a.id);
             if (old == null) {
@@ -67,6 +71,9 @@ public class ActivityService {
             if (!old.createBy.equals(teacher.userId)) {
                 throw new ServiceException("FORBIDDEN", "只能修改自己发布的活动");
             }
+            if (!"signup".equals(phaseOf(old, now))) {
+                throw new ServiceException("FORBIDDEN", "活动已经开始,不能再修改活动");
+            }
             int signed = signupDao.countSigned(a.id);
             if (a.capacity < signed) {
                 throw new ServiceException("INVALID_PARAMETER", "容量不能小于已报名人数" + signed);
@@ -74,7 +81,7 @@ public class ActivityService {
             activityDao.update(a);
         } else {
             a.createBy = teacher.userId;
-            a.createTime = LocalDateTime.now();
+            a.createTime = now;
             activityDao.insert(a);
         }
     }
@@ -87,6 +94,9 @@ public class ActivityService {
         if (!a.createBy.equals(teacher.userId)) {
             throw new ServiceException("FORBIDDEN", "只能删除自己发布的活动");
         }
+        if (!"signup".equals(phaseOf(a, LocalDateTime.now()))) {
+            throw new ServiceException("FORBIDDEN", "活动已经开始,不能删除活动");
+        }
         activityDao.delete(id);
     }
 
@@ -95,6 +105,16 @@ public class ActivityService {
             throw new ServiceException("NOT_FOUND", "活动不存在");
         }
         activityDao.delete(id);
+    }
+
+    public String phaseOf(Activity a, LocalDateTime now) {
+        if (now.isBefore(a.startTime)) {
+            return "signup";
+        }
+        if (now.isAfter(a.endTime)) {
+            return "ended";
+        }
+        return "ongoing";
     }
 
     private void check(Activity a) {
@@ -113,14 +133,8 @@ public class ActivityService {
         if (a.capacity <= 0) {
             throw new ServiceException("INVALID_PARAMETER", "人数上限必须是正整数");
         }
-        if (a.startTime == null || a.endTime == null || a.signStart == null || a.signEnd == null) {
+        if (a.startTime == null || a.endTime == null) {
             throw new ServiceException("INVALID_PARAMETER", "活动时间不能为空");
-        }
-        if (a.signStart.isAfter(a.signEnd)) {
-            throw new ServiceException("INVALID_PARAMETER", "报名开始时间不能晚于结束时间");
-        }
-        if (a.signEnd.isAfter(a.startTime)) {
-            throw new ServiceException("INVALID_PARAMETER", "报名截止时间不能晚于活动开始时间");
         }
         if (!a.startTime.isBefore(a.endTime)) {
             throw new ServiceException("INVALID_PARAMETER", "活动结束时间必须晚于开始时间");
@@ -128,19 +142,30 @@ public class ActivityService {
     }
 
     private void fillCommon(Activity a, LocalDateTime now) {
-        a.ended = now.isAfter(a.endTime);
-        CheckinSession session = sessionDao.findActive(a.id);
-        if (session != null) {
-            a.activeSessionId = session.id;
-            a.activeSessionEnd = session.endTime;
-            a.activeSessionCode = session.code;
-            a.checkinOpen = true;
+        a.phase = phaseOf(a, now);
+        a.ended = "ended".equals(a.phase);
+
+        CheckinSession active = sessionDao.findActive(a.id);
+        if (active != null) {
+            a.activeSessionId = active.id;
+            a.activeSessionEnd = active.endTime;
+            a.activeSessionCode = active.code;
+        }
+        a.checkinOpen = active != null && "ongoing".equals(a.phase);
+
+        CheckinSession latest = sessionDao.findLatest(a.id);
+        if (latest != null) {
+            a.latestSessionId = latest.id;
+            a.latestSessionCode = latest.code;
+            a.latestSessionStart = latest.startTime;
+            a.latestSessionEnd = latest.endTime;
+            a.latestSessionActive = !"ended".equals(a.phase)
+                    && !now.isBefore(latest.startTime) && !now.isAfter(latest.endTime);
         }
     }
 
     private void fillStudent(Activity a, User me, LocalDateTime now) {
-        a.signupOpen = !now.isBefore(a.signStart) && !now.isAfter(a.signEnd)
-                && a.remaining() > 0;
+        a.signupOpen = "signup".equals(a.phase) && a.remaining() > 0;
         Signup signup = signupDao.find(a.id, me.userId);
         if (signup != null) {
             a.myStatus = signup.status;

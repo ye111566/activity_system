@@ -4,6 +4,7 @@ import edu.activity.model.Signup;
 import edu.activity.model.User;
 import edu.activity.service.CheckinService;
 import edu.activity.service.ServiceException;
+import edu.activity.service.SignupService;
 import edu.activity.util.Json;
 import edu.activity.util.Params;
 
@@ -16,6 +17,7 @@ import java.util.List;
 @WebServlet("/api/teacher/signups")
 public class TeacherSignupServlet extends ApiServlet {
 
+    private final SignupService signupService = new SignupService();
     private final CheckinService checkinService = new CheckinService();
 
     @Override
@@ -55,8 +57,26 @@ public class TeacherSignupServlet extends ApiServlet {
             return;
         }
         try {
-            checkinService.teacherCheckin(teacher, activityId, userId);
-            Json.write(response, 200, Json.ok("补签成功"));
+            String action = Params.get(request, "action");
+            if ("approve".equals(action)) {
+                signupService.approve(teacher, activityId, userId);
+                Json.write(response, 200, Json.ok("已通过申请"));
+            } else if ("reject".equals(action)) {
+                signupService.reject(teacher, activityId, userId);
+                Json.write(response, 200, Json.ok("已拒绝申请"));
+            } else if ("remove".equals(action)) {
+                signupService.teacherRemove(teacher, activityId, userId);
+                Json.write(response, 200, Json.ok("已移出名单"));
+            } else if ("add".equals(action)) {
+                signupService.teacherAdd(teacher, activityId, userId);
+                Json.write(response, 200, Json.ok("已加入名单"));
+            } else if ("attendance".equals(action)) {
+                checkinService.teacherSetStatus(teacher, activityId, userId,
+                        Params.get(request, "status"));
+                Json.write(response, 200, Json.ok("签到状态已修改"));
+            } else {
+                throw new ServiceException("INVALID_PARAMETER", "操作类型不正确");
+            }
         } catch (ServiceException e) {
             fail(response, e);
         } catch (Exception e) {

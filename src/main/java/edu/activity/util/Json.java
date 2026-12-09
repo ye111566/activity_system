@@ -65,15 +65,15 @@ public final class Json {
         sb.append(",\"location\":").append(str(a.location));
         sb.append(",\"startTime\":").append(str(time(a.startTime)));
         sb.append(",\"endTime\":").append(str(time(a.endTime)));
-        sb.append(",\"signStart\":").append(str(time(a.signStart)));
-        sb.append(",\"signEnd\":").append(str(time(a.signEnd)));
         sb.append(",\"capacity\":").append(a.capacity);
+        sb.append(",\"needApply\":").append(a.needApply);
         sb.append(",\"signupCount\":").append(a.signupCount);
         sb.append(",\"presentCount\":").append(a.presentCount);
         sb.append(",\"remaining\":").append(a.remaining());
         sb.append(",\"description\":").append(str(a.description));
         sb.append(",\"createBy\":").append(str(a.createBy));
         sb.append(",\"teacherName\":").append(str(a.teacherName));
+        sb.append(",\"phase\":").append(str(a.phase));
         sb.append(",\"signupOpen\":").append(a.signupOpen);
         sb.append(",\"checkinOpen\":").append(a.checkinOpen);
         sb.append(",\"ended\":").append(a.ended);
@@ -82,8 +82,12 @@ public final class Json {
         sb.append(",\"myCheckinTime\":").append(str(time(a.myCheckinTime)));
         sb.append(",\"activeSessionId\":").append(a.activeSessionId == null ? "null" : a.activeSessionId);
         sb.append(",\"activeSessionEnd\":").append(str(time(a.activeSessionEnd)));
+        sb.append(",\"latestSessionId\":").append(a.latestSessionId == null ? "null" : a.latestSessionId);
+        sb.append(",\"latestSessionStart\":").append(str(time(a.latestSessionStart)));
+        sb.append(",\"latestSessionEnd\":").append(str(time(a.latestSessionEnd)));
+        sb.append(",\"latestSessionActive\":").append(a.latestSessionActive);
         if (withCode) {
-            sb.append(",\"signCode\":").append(str(a.activeSessionCode));
+            sb.append(",\"signCode\":").append(str(a.latestSessionCode));
         }
         return sb.append('}').toString();
     }

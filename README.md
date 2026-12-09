@@ -11,8 +11,11 @@
 ### 学生
 
 - 注册 登录 退出
-- 活动列表 可以按名称搜索 按状态筛选
-- 活动详情 报名 取消报名
+- 活动列表 可以按名称搜索 按状态筛选 整张活动卡片都能点进详情
+- 活动分报名 进行 结束三个阶段
+- 报名阶段可以加入和退出 需要审核的活动提交申请以后等老师处理
+- 进行阶段只能签到 不能加入也不能退出
+- 活动结束以后只能看报名和签到结果
 - 我的报名 查看报名和签到状态
 - 修改自己的昵称
 - 老师发布签到以后 打开的页面会在 5 秒内弹窗提示
@@ -22,13 +25,13 @@
 
 - 注册 登录 退出
 - 修改自己的昵称
-- 创建活动
-- 修改活动 只能改自己发布的
-- 删除活动 只能删自己发布的 删除以后报名和签到记录一起删
-- 发布签到 可以选随机 4 位数字口令或者固定 4 位数字口令
-- 发布签到的时候可以设置持续时间 到时间自动结束
-- 查看自己活动的报名名单
-- 给没有签到的学生补签
+- 创建活动 可以设置加入方式是直接报名还是需要老师审核
+- 报名阶段可以修改活动 删除活动 编辑名单 加人 移除 审核申请
+- 活动开始以后活动和名单都锁定 不能再改
+- 只有活动进行中才能发布签到 可以选随机 4 位数字口令或者固定 4 位数字口令
+- 发布签到的时候可以设置持续时间 到时间自动结束 超过活动结束时间也会结束
+- 查看签到名单 能看到谁签到了 随时可以把学生改成签到或者缺勤
+- 活动结束以后也能改签到状态
 
 ### 管理员
 
@@ -81,12 +84,14 @@ activity_system/
 │  │  ├─ LogoutServlet.java
 │  │  ├─ MeServlet.java
 │  │  ├─ ActivityServlet.java          学生活动列表和详情
-│  │  ├─ SignupServlet.java            学生报名 取消 我的报名
+│  │  ├─ SignupServlet.java            学生报名 申请 退出 我的报名
 │  │  ├─ CheckinServlet.java           学生口令签到
 │  │  ├─ AlertServlet.java             学生签到通知
+│  │  ├─ ProfileServlet.java           学生老师改自己的昵称
 │  │  ├─ TeacherActivityServlet.java   老师活动增删改查
 │  │  ├─ TeacherCheckinServlet.java    老师发布签到
-│  │  ├─ TeacherSignupServlet.java     老师报名名单和补签
+│  │  ├─ TeacherSignupServlet.java     老师名单 审核 改签到状态
+│  │  ├─ TeacherStudentServlet.java    老师加人时查学生
 │  │  ├─ AdminUserServlet.java         管理员账号管理
 │  │  ├─ AdminActivityServlet.java     管理员删除活动
 │  │  ├─ AdminSignupServlet.java       管理员强制改签到状态
@@ -99,7 +104,7 @@ activity_system/
    ├─ index.html                登录
    ├─ register.html             注册
    ├─ activities.html           学生活动列表
-   ├─ activity.html             学生活动详情 报名 签到
+   ├─ activity.html             学生活动详情 报名 申请 签到
    ├─ my.html                   学生我的报名 签到按钮
    ├─ teacher.html              老师端
    ├─ admin.html                管理员端
@@ -128,11 +133,10 @@ activity_id int 自增主键
 title       varchar(100) 活动名称
 category    varchar(20)  类型
 location    varchar(100) 地点
-start_time  datetime     活动开始
-end_time    datetime     活动结束
-sign_start  datetime     报名开始
-sign_end    datetime     报名截止
+start_time  datetime     活动开始 也是报名阶段和进行阶段的分界
+end_time    datetime     活动结束 之后是结束阶段
 capacity    int          人数上限
+need_apply  tinyint(1)   1 表示加入需要老师审核
 description varchar(500) 简介
 create_by   varchar(32)  发布的老师
 create_time datetime
@@ -145,10 +149,10 @@ signup_id      int 自增主键
 activity_id    int 活动id
 user_id        varchar(32) 学生用户ID
 sign_time      datetime 报名时间
-status         varchar(20) signed 已报名 cancelled 已取消
+status         varchar(20) pending 申请中 signed 已报名 cancelled 已取消 rejected 已拒绝
 checkin_status varchar(10) present 已签到 absent 缺勤 null 没签
 checkin_time   datetime 签到时间
-checkin_type   varchar(10) code 学生输口令 teacher 老师补签 admin 管理员改
+checkin_type   varchar(10) code 学生输口令 teacher 老师修改 admin 管理员改
 ```
 
 `checkin_sessions` 老师发布的签到
@@ -170,15 +174,19 @@ create_time datetime
 - `signups.activity_id` 和 `signups.user_id` 都是级联删除 删除活动或者学生账号的时候报名记录会自动删
 - `checkin_sessions` 跟着活动级联删除 老师账号删了 他的活动 签到 报名也一起删掉
 - 管理员账号不能通过接口删除或者修改
-- 活动时间有检查约束 报名截止不能晚于活动开始 开始必须早于结束
+- 活动时间只有开始和结束 开始之前算报名阶段 开始到结束算进行阶段 结束以后算结束阶段
 ### 4.3 业务规则
 
-- 报名 当前时间要在 sign_start 和 sign_end 之间 已报名人数小于 capacity 重复报名会被拒绝
-- 取消报名 活动开始之前可以取消
-- 老师只能修改删除自己发布的活动 后台会校验 create_by
-- 发布签到 活动不能已经结束 同一个活动同一时间只能有一个进行中的签到
+- 阶段 当前时间早于 start_time 是报名阶段 在 start_time 和 end_time 之间是进行阶段 晚于 end_time 是结束阶段
+- 学生加入和退出只能在报名阶段 进行阶段和结束阶段都不能加入退出
+- 加入方式 直接报名就是 signed 需要审核就是 pending 老师通过以后变 signed 拒绝以后变 rejected
+- 被拒绝的学生不能自己重新申请 老师可以在名单里直接把他加回来
+- 名额只算 signed 的人 申请中的不占名额 老师审核通过的时候会再检查一次名额
+- 报名阶段老师可以加人 移除 通过 拒绝 活动一开始名单就锁定
+- 老师修改活动和删除活动只能在报名阶段 开始以后只能管理签到
+- 发布签到只能在活动进行阶段 同一个活动同一时间只能有一个进行中的签到
 - 签到 必须有正在进行的签到 口令要和签到的一致 学生要报名了 并且没签过
-- 补签 老师只能给自己的活动补签 补签以后状态是 present 类型是 teacher
+- 老师修改签到状态 活动进行和结束都可以 可以改成 present 或者 absent 类型是 teacher
 - 昵称 学生和老师只能改自己的 改完 session 里的用户信息也一起更新
 - 管理员改状态 直接覆盖 checkin_status 改成 present 的时候签到时间取当前时间 类型是 admin 改成 absent 的时候签到时间清空
 - 学生端每 5 秒请求一次 `api/alerts` 有新签到就 alert 弹窗 同一个签到只弹一次
@@ -196,10 +204,11 @@ create_time datetime
 | 20260003 | 123456 | 学生 王五 |
 
 活动时间都是 `NOW()` 算出来的 导库以后就能直接演示
+校园歌手大赛是报名阶段 加入需要老师审核 王五已经提交了申请 用来测审核
 数字资源使用培训正在进行 王老师已经发布了签到 口令 1234
 校园义诊正在进行 李老师已经发布了签到 口令 5678
 人工智能专题讲座只有 2 个名额 已经报满 用来测名额限制
-校园摄影展还没有签到 可以拿来测发布签到
+校园摄影展是报名阶段 还没有签到 可以拿来测发布签到
 
 ## 5 代码结构
 
@@ -220,7 +229,7 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 - 没登录访问接口返回 401
 - 角色不对返回 403 页面上会跳回自己角色的首页
 - 学生接口只允许 student 老师接口只允许 teacher 管理员接口只允许 admin
-- 老师修改删除活动 发布签到 补签 都要再校验一次活动是不是自己的
+- 老师修改删除活动 编辑名单 发布签到 改签到状态 都要再校验一次活动是不是自己的
 - 学生签到只返回成功或者错误 不会把口令返回给学生接口
 - 管理员修改签到状态只能改已经报名的学生
 
@@ -243,14 +252,15 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | POST | /api/profile | 学生 老师 | realName 修改自己的昵称 |
 | GET | /api/activities | 学生 | keyword 可选 id 传了就是详情 |
 | GET | /api/signups | 学生 | 我的报名 带 activeSessionId |
-| POST | /api/signups | 学生 | activityId 报名 action=cancel 取消 |
+| POST | /api/signups | 学生 | activityId 报名或者申请 action=cancel 退出 |
 | POST | /api/checkin | 学生 | activityId code 4位口令 |
 | GET | /api/alerts | 学生 | 当前能签到的签到通知 不带口令 |
 | GET | /api/teacher/activities | 老师 | 自己发布的活动 带签到口令 |
 | POST | /api/teacher/activities | 老师 | action=save 新增修改 action=delete 删除 |
+| GET | /api/teacher/students | 老师 | activityId 可以加入名单的学生 |
 | POST | /api/teacher/checkin | 老师 | activityId mode=random/fixed code minutes |
 | GET | /api/teacher/signups | 老师 | activityId 报名名单 |
-| POST | /api/teacher/signups | 老师 | activityId userId 补签 |
+| POST | /api/teacher/signups | 老师 | action=add/remove/approve/reject/attendance |
 | GET | /api/admin/users | 管理员 | 学生和老师账号 |
 | POST | /api/admin/users | 管理员 | action=create/update/delete |
 | GET | /api/admin/activities | 管理员 | 全部活动 |
@@ -270,14 +280,16 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 | ROLE_INVALID | 400 | 注册或者创建账号的角色不对 |
 | NOT_FOUND | 400 | 活动或者账号不存在 |
 | ALREADY_SIGNED | 400 | 已经报过名 |
+| ALREADY_APPLIED | 400 | 申请还在审核中 |
+| APPLY_REJECTED | 400 | 申请已经被拒绝 |
 | FULL | 400 | 名额满了 |
-| SIGNUP_CLOSED | 400 | 不在报名时间 |
+| SIGNUP_CLOSED | 400 | 不在报名阶段 |
 | NOT_SIGNED | 400 | 没有报名 |
 | SESSION_OPEN | 400 | 这个活动已经有签到在进行 |
-| CHECKIN_CLOSED | 400 | 没有签到或者活动结束 |
+| CHECKIN_CLOSED | 400 | 不在活动进行时间或者没有开放签到 |
 | BAD_CODE | 400 | 口令不对 |
 | ALREADY_CHECKED | 400 | 已经签到过 |
-| CANCEL_CLOSED | 400 | 活动开始不能取消报名 |
+| CANCEL_CLOSED | 400 | 活动开始不能退出报名 |
 | INTERNAL_ERROR | 500 | 服务器或者数据库异常 |
 
 ## 7 部署
@@ -374,7 +386,7 @@ run.bat
 | T16 | 随机口令发布签到 | 成功 口令是 4 位数字 学生 5 秒内能收到 |
 | T17 | 固定口令 4321 发布签到 学生签到 | 发布成功 学生用 4321 签到成功 |
 | T18 | 固定口令填 2 位 | 400 INVALID_PARAMETER |
-| T19 | 老师查看名单并补签 再补一次 | 第一次成功 第二次 ALREADY_CHECKED |
+| T19 | 老师查看签到并改签到状态 再改一次 | 都成功 |
 | T20 | 管理员创建账号 改密码昵称 登录 删除 | 都成功 删除后登录返回 401 |
 | T21 | 管理员删除 admin | 403 不能删除管理员账号 |
 | T22 | 管理员强制改学生签到 缺勤 再签到 | 学生端状态跟着变 |
@@ -387,6 +399,17 @@ run.bat
 | T29 | 老师改自己的昵称 | 成功 活动列表里的负责老师名字跟着变 |
 | T30 | 管理员调 /api/profile | 403 管理员不能在这里改昵称 |
 | T31 | 用户ID登录 注册 重复注册 | 都成功 重复注册返回 USER_ID_EXISTS |
+| T32 | 进行中的活动学生报名 退出 | 都返回 SIGNUP_CLOSED CANCEL_CLOSED |
+| T33 | 报名阶段学生加入退出 申请 取消申请 | 都成功 申请状态是 pending |
+| T34 | 老师审核申请 通过 拒绝 | 通过变 signed 拒绝变 rejected 被拒绝的学生不能自己再申请 |
+| T35 | 老师报名阶段加人 移除 | 都成功 加的学生直接 signed |
+| T36 | 老师改进行中的活动 删除进行中的活动 | 都返回 403 |
+| T37 | 报名阶段发布签到 进行阶段发布 | 报名阶段 CHECKIN_CLOSED 进行阶段成功 |
+| T38 | 活动结束以后老师改签到状态 | 还能改成签到或者缺勤 |
+| T39 | 活动结束以后学生签到 看通知 发布签到 | 签到和发布都被拒 通知里不再出现这个活动 |
+| T40 | 签到持续时间超过活动剩余时间 | 签到结束时间被截断到活动结束时间 |
+| T41 | 老师把加入方式从需要审核改成直接报名 再改回来 | 成功 学生申请状态跟着变 |
+| T42 | 活动卡片整体点击 | 卡片是 a 标签 带 点击查看详情 提示
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -397,8 +420,11 @@ run.bat
 - 注册允许任何人选老师 真实项目应该加管理员审核
 - 没有连接池 每个请求新建连接
 - 学生签到通知是 5 秒轮询 不是实时推送 页面关闭就收不到
+- 活动阶段是按开始时间和结束时间算的 没有单独的报名截止字段
+- 学生加入退出只能在报名阶段 活动一开始名单就锁死
+- 老师删除活动只能在报名阶段 管理员可以删除任何阶段的活动
+- 老师端查看签到看的是最近一次发布的签到 历史签到记录还在数据库里 但是页面只显示最近一次
 - 签到口令 4 位数字 随机的时候范围是 1000 到 9999 固定口令自己填
 - 发布签到是先查再插入 两个人同一瞬间点发布理论上可能插两条 前端已经禁用按钮 课程项目没有加唯一约束
 - 管理员把学生改成缺勤以后 如果签到还在进行 学生仍然可以自己再签 覆盖回签到
-- 取消活动改成直接删除活动 不做软删除 删除不可恢复
 - 列表没有分页

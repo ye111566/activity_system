@@ -63,10 +63,9 @@ public class TeacherActivityServlet extends ApiServlet {
             a.category = Params.get(request, "category");
             a.location = Params.get(request, "location");
             a.capacity = Params.getInt(request, "capacity");
+            a.needApply = "1".equals(Params.get(request, "needApply"));
             a.description = Params.get(request, "description");
             try {
-                a.signStart = Times.parse(Params.get(request, "signStart"));
-                a.signEnd = Times.parse(Params.get(request, "signEnd"));
                 a.startTime = Times.parse(Params.get(request, "startTime"));
                 a.endTime = Times.parse(Params.get(request, "endTime"));
             } catch (IllegalArgumentException e) {

@@ -219,8 +219,11 @@
         }
         attendeeRows.innerHTML = list.map(function (s) {
             var checkin = checkinText(s);
+            var signupStatus = s.status === 'pending' ? '申请中'
+                : (s.status === 'rejected' ? '已拒绝'
+                    : (s.status === 'signed' ? '已报名' : '已取消'));
             var type = s.checkinType === 'code' ? '口令签到'
-                : (s.checkinType === 'teacher' ? '老师补签'
+                : (s.checkinType === 'teacher' ? '老师修改'
                     : (s.checkinType === 'admin' ? '管理员修改' : '-'));
             var buttons = '';
             if (s.status === 'signed') {
@@ -232,7 +235,7 @@
             return '<tr>' +
                 '<td>' + esc(s.realName) + '</td>' +
                 '<td>' + esc(s.userId) + '</td>' +
-                '<td>' + (s.status === 'signed' ? '已报名' : '已取消') + '</td>' +
+                '<td>' + signupStatus + '</td>' +
                 '<td><span class="' + statusClass(checkin) + '">' + checkin + '</span></td>' +
                 '<td>' + formatTime(s.checkinTime) + '</td>' +
                 '<td>' + type + '</td>' +

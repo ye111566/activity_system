@@ -14,16 +14,18 @@ import java.util.List;
 
 public class CheckinSessionDao {
 
-    public int insert(int activityId, String code, int minutes, String createBy) {
+    public int insert(int activityId, String code, int minutes, LocalDateTime endLimit,
+                      String createBy) {
         String sql = "INSERT INTO checkin_sessions "
                 + "(activity_id, code, start_time, end_time, create_by) "
-                + "VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? MINUTE), ?)";
+                + "VALUES (?, ?, NOW(), LEAST(DATE_ADD(NOW(), INTERVAL ? MINUTE), ?), ?)";
         try (Connection conn = Db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, activityId);
             ps.setString(2, code);
             ps.setInt(3, minutes);
-            ps.setString(4, createBy);
+            ps.setObject(4, endLimit);
+            ps.setString(5, createBy);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 return keys.next() ? keys.getInt(1) : -1;
@@ -61,6 +63,20 @@ public class CheckinSessionDao {
         }
     }
 
+    public CheckinSession findLatest(int activityId) {
+        String sql = "SELECT * FROM checkin_sessions WHERE activity_id = ? "
+                + "ORDER BY session_id DESC LIMIT 1";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? read(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询签到失败", e);
+        }
+    }
+
     //学生通知用 只查自己报名了而且还没签到的活动
     public List<CheckinSession> findActiveByUser(String userId) {
         String sql = "SELECT cs.*, a.title AS activity_title "
@@ -70,6 +86,7 @@ public class CheckinSessionDao {
                 + "WHERE s.status = 'signed' "
                 + "AND (s.checkin_status IS NULL OR s.checkin_status = 'absent') "
                 + "AND NOW() BETWEEN cs.start_time AND cs.end_time "
+                + "AND NOW() BETWEEN a.start_time AND a.end_time "
                 + "ORDER BY cs.session_id DESC";
         List<CheckinSession> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();

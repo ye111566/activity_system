@@ -19,12 +19,15 @@ public class CheckinService {
     private final CheckinSessionDao sessionDao = new CheckinSessionDao();
     private final Random random = new Random();
 
-    //老师发布签到 可以选择随机口令或者固定口令
+    //老师发布签到 只能活动进行中发布
     public CheckinSession publish(User teacher, int activityId, String mode, String code,
                                   int minutes) {
         Activity a = requireOwn(teacher, activityId);
         LocalDateTime now = LocalDateTime.now();
-        if (now.isAfter(a.endTime)) {
+        if (now.isBefore(a.startTime)) {
+            throw new ServiceException("CHECKIN_CLOSED", "活动还没开始,不能发布签到");
+        }
+        if (!now.isBefore(a.endTime)) {
             throw new ServiceException("CHECKIN_CLOSED", "活动已经结束,不能发布签到");
         }
         if (sessionDao.findActive(activityId) != null) {
@@ -44,7 +47,8 @@ public class CheckinService {
             finalCode = String.valueOf(1000 + random.nextInt(9000));
         }
 
-        int id = sessionDao.insert(activityId, finalCode, minutes, teacher.userId);
+        //签到最晚到活动结束
+        int id = sessionDao.insert(activityId, finalCode, minutes, a.endTime, teacher.userId);
         CheckinSession session = sessionDao.findById(id);
         if (session == null) {
             throw new ServiceException("INTERNAL_ERROR", "发布签到失败");
@@ -57,6 +61,10 @@ public class CheckinService {
         Activity a = activityDao.findById(activityId);
         if (a == null) {
             throw new ServiceException("NOT_FOUND", "活动不存在");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(a.startTime) || !now.isBefore(a.endTime)) {
+            throw new ServiceException("CHECKIN_CLOSED", "当前不在活动进行时间");
         }
         CheckinSession session = sessionDao.findActive(activityId);
         if (session == null) {
@@ -92,17 +100,24 @@ public class CheckinService {
         return signupDao.listByActivity(activityId);
     }
 
-    //老师给没签到的人补签
-    public void teacherCheckin(User teacher, int activityId, String userId) {
-        requireOwn(teacher, activityId);
+    //老师改签到状态 活动进行和结束都能改
+    public void teacherSetStatus(User teacher, int activityId, String userId, String status) {
+        Activity a = requireOwn(teacher, activityId);
+        if ("signup".equals(phaseOf(a, LocalDateTime.now()))) {
+            throw new ServiceException("FORBIDDEN", "活动还没开始,不能修改签到状态");
+        }
+        if (!"present".equals(status) && !"absent".equals(status)) {
+            throw new ServiceException("INVALID_PARAMETER", "状态只能是present或者absent");
+        }
         Signup signup = signupDao.find(activityId, userId);
         if (signup == null || !"signed".equals(signup.status)) {
             throw new ServiceException("NOT_SIGNED", "这个学生没有报名");
         }
-        if ("present".equals(signup.checkinStatus)) {
-            throw new ServiceException("ALREADY_CHECKED", "这个学生已经签到了");
+        if ("present".equals(status)) {
+            signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "teacher");
+        } else {
+            signupDao.setCheckin(signup.id, "absent", null, "teacher");
         }
-        signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "teacher");
     }
 
     //管理员强制改成签到或者缺勤
@@ -122,6 +137,16 @@ public class CheckinService {
         } else {
             signupDao.setCheckin(signup.id, "present", LocalDateTime.now(), "admin");
         }
+    }
+
+    public String phaseOf(Activity a, LocalDateTime now) {
+        if (now.isBefore(a.startTime)) {
+            return "signup";
+        }
+        if (now.isAfter(a.endTime)) {
+            return "ended";
+        }
+        return "ongoing";
     }
 
     private Activity requireOwn(User teacher, int activityId) {

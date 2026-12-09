@@ -26,7 +26,7 @@
     <div class="page-head">
         <div>
             <h1>我的活动</h1>
-            <p>只能创建 修改 删除自己发布的活动</p>
+            <p>报名阶段可以改活动和名单 开始以后只能管理签到</p>
         </div>
         <button id="refreshBtn" class="btn" type="button">刷新</button>
     </div>
@@ -35,7 +35,7 @@
         <div class="panel-head">
             <div>
                 <h2 id="formTitle">发布活动</h2>
-                <p>报名截止时间要早于活动开始时间</p>
+                <p>活动开始时间要晚于当前时间 开始以后不能再改活动</p>
             </div>
         </div>
         <div class="panel-body">
@@ -63,12 +63,11 @@
                     <input id="fCapacity" type="number" min="1" value="50">
                 </div>
                 <div class="field">
-                    <label for="fSignStart">报名开始时间</label>
-                    <input id="fSignStart" type="datetime-local">
-                </div>
-                <div class="field">
-                    <label for="fSignEnd">报名截止时间</label>
-                    <input id="fSignEnd" type="datetime-local">
+                    <label for="fNeedApply">加入方式</label>
+                    <select id="fNeedApply">
+                        <option value="0">直接报名</option>
+                        <option value="1">需要老师审核</option>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="fStart">活动开始时间</label>
@@ -94,7 +93,7 @@
         <div class="panel-head">
             <div>
                 <h2>活动列表</h2>
-                <p>发布签到以后所有报名这个活动的学生都会收到弹窗</p>
+                <p>活动进行中才能发布签到 签到发布以后随时可以改状态</p>
             </div>
         </div>
         <div class="panel-body no-pad">
@@ -103,10 +102,11 @@
                     <thead>
                     <tr>
                         <th>活动名称</th>
-                        <th>类型</th>
+                        <th>阶段</th>
                         <th>活动时间</th>
                         <th>报名 / 签到</th>
-                        <th>签到状态</th>
+                        <th>加入方式</th>
+                        <th>签到</th>
                         <th>操作</th>
                     </tr>
                     </thead>
@@ -116,19 +116,74 @@
         </div>
     </section>
 
+    <section class="panel" id="attendeePanel" hidden>
+        <div class="panel-head">
+            <div>
+                <h2 id="attendeeTitle">名单</h2>
+                <p>报名阶段可以加人 移除 审核申请 活动开始以后名单不能改</p>
+            </div>
+            <button id="closeAttendeeBtn" class="btn small" type="button">关闭</button>
+        </div>
+        <div class="panel-body">
+            <div id="addStudentBox" class="add-box" hidden>
+                <select id="addStudentSelect"></select>
+                <button id="addStudentBtn" class="btn primary" type="button">加入名单</button>
+            </div>
+            <p id="listLockedTip" class="tip-text" hidden>活动已经开始 名单不能再修改</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>用户ID</th>
+                        <th>报名时间</th>
+                        <th>报名状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="attendeeRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" id="attendancePanel" hidden>
+        <div class="panel-head">
+            <div>
+                <h2 id="attendanceTitle">签到名单</h2>
+                <p>能看到谁签到了 可以随时改成签到或者缺勤</p>
+            </div>
+            <button id="closeAttendanceBtn" class="btn small" type="button">关闭</button>
+        </div>
+        <div class="panel-body">
+            <div id="attendanceSession" class="session-box"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>用户ID</th>
+                        <th>签到状态</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="attendanceRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <section class="panel" id="checkinPanel" hidden>
         <div class="panel-head">
             <div>
                 <h2 id="checkinTitle">发布签到</h2>
-                <p>口令4位数字 持续时间内学生可以签到</p>
+                <p>口令4位数字 持续时间最多到活动结束</p>
             </div>
             <button id="closeCheckinBtn" class="btn small" type="button">关闭</button>
         </div>
         <div class="panel-body">
-            <div id="sessionInfo" class="session-box" hidden>
-                <p>当前签到口令 <b id="sessionCode"></b></p>
-                <p>到 <span id="sessionEnd"></span> 结束 学生端已经收到通知</p>
-            </div>
             <form id="checkinForm" class="form-grid" novalidate>
                 <div class="field">
                     <label for="codeMode">口令方式</label>
@@ -144,41 +199,12 @@
                 <div class="field">
                     <label for="minutes">签到持续时间</label>
                     <input id="minutes" type="number" min="1" max="180" value="30">
-                    <p class="field-hint">单位分钟 最多180</p>
+                    <p class="field-hint">单位分钟 最多180 超过活动结束时间会提前结束</p>
                 </div>
                 <div class="form-actions full">
                     <button id="publishBtn" class="btn primary" type="submit">发布签到</button>
                 </div>
             </form>
-        </div>
-    </section>
-
-    <section class="panel" id="attendeePanel" hidden>
-        <div class="panel-head">
-            <div>
-                <h2 id="attendeeTitle">报名名单</h2>
-                <p>没签到的人可以在后面点补签</p>
-            </div>
-            <button id="closeAttendeeBtn" class="btn small" type="button">关闭</button>
-        </div>
-        <div class="panel-body no-pad">
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>姓名</th>
-                        <th>用户ID</th>
-                        <th>报名时间</th>
-                        <th>报名状态</th>
-                        <th>签到状态</th>
-                        <th>签到时间</th>
-                        <th>签到方式</th>
-                        <th>操作</th>
-                    </tr>
-                    </thead>
-                    <tbody id="attendeeRows"></tbody>
-                </table>
-            </div>
         </div>
     </section>
 </main>
