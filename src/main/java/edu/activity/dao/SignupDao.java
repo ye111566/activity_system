@@ -108,6 +108,24 @@ public class SignupDao {
         }
     }
 
+    //活动开始前提醒所有已经报名的学生
+    public List<String> listSignedUserIds(int activityId) {
+        String sql = "SELECT user_id FROM signups WHERE activity_id = ? AND status = 'signed'";
+        List<String> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(rs.getString("user_id"));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询报名学生失败", e);
+        }
+    }
+
     //发布签到时给已报名而且还没签到的学生发消息
     public List<String> listCheckinUsers(int activityId) {
         String sql = "SELECT user_id FROM signups WHERE activity_id = ? AND status = 'signed' "

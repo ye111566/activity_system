@@ -13,6 +13,7 @@ public class Activity {
     public LocalDateTime endTime;
     public int capacity;
     public boolean needApply;
+    public boolean startReminded;
     public String description;
     public String createBy;
     public LocalDateTime createTime;

@@ -1,6 +1,7 @@
 package edu.activity.service;
 
 import edu.activity.dao.ActivityDao;
+import edu.activity.dao.NotificationDao;
 import edu.activity.dao.SignupDao;
 import edu.activity.dao.UserDao;
 import edu.activity.model.Activity;
@@ -8,6 +9,7 @@ import edu.activity.model.Signup;
 import edu.activity.model.User;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 public class SignupService {
@@ -15,6 +17,7 @@ public class SignupService {
     private final ActivityDao activityDao = new ActivityDao();
     private final SignupDao signupDao = new SignupDao();
     private final UserDao userDao = new UserDao();
+    private final NotificationDao notificationDao = new NotificationDao();
     private final MessageService messageService = new MessageService();
 
     public String signup(User user, int activityId) {
@@ -52,6 +55,7 @@ public class SignupService {
             messageService.applySubmitted(a, user);
         } else {
             messageService.joined(a, user, false);
+            remindStartIfNeeded(a, user.userId);
         }
         return a.needApply ? "申请已提交,等待老师审核" : "报名成功";
     }
@@ -101,6 +105,7 @@ public class SignupService {
             signupDao.reSignup(old.id, LocalDateTime.now(), "signed");
         }
         messageService.joined(a, student, true);
+        remindStartIfNeeded(a, userId);
     }
 
     public void teacherRemove(User teacher, int activityId, String userId) {
@@ -134,6 +139,7 @@ public class SignupService {
         }
         signupDao.updateStatus(signup.id, "signed");
         messageService.approved(a, student);
+        remindStartIfNeeded(a, userId);
     }
 
     public void reject(User teacher, int activityId, String userId) {
@@ -154,6 +160,22 @@ public class SignupService {
     public List<User> addableStudents(User teacher, int activityId) {
         requireOwn(teacher, activityId);
         return userDao.listAddableStudents(activityId);
+    }
+
+    //活动开始提醒已经发过以后 老师又加人或者审核通过的时候 补发一条开始提醒
+    private void remindStartIfNeeded(Activity activity, String userId) {
+        if (!activity.startReminded) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (!now.isBefore(activity.startTime)
+                || activity.startTime.isAfter(now.plusMinutes(30))) {
+            return;
+        }
+        if (notificationDao.hasStartReminder(userId, activity.id)) {
+            return;
+        }
+        messageService.activityStartReminder(activity, Collections.singletonList(userId));
     }
 
     private Activity requireOwn(User teacher, int activityId) {

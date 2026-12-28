@@ -105,6 +105,38 @@ public class CheckinSessionDao {
         }
     }
 
+    //5分钟内要结束 还没提醒过的签到
+    public List<CheckinSession> findEndRemindable() {
+        String sql = "SELECT * FROM checkin_sessions WHERE end_reminded = 0 AND closed = 0 "
+                + "AND start_time <= NOW() AND end_time > NOW() "
+                + "AND end_time <= DATE_ADD(NOW(), INTERVAL 5 MINUTE) "
+                + "ORDER BY end_time";
+        List<CheckinSession> list = new ArrayList<>();
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(read(rs));
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询签到结束提醒失败", e);
+        }
+    }
+
+    //只让一个线程提醒同一个签到一次
+    public boolean claimEndReminder(int sessionId) {
+        String sql = "UPDATE checkin_sessions SET end_reminded = 1 "
+                + "WHERE session_id = ? AND end_reminded = 0";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, sessionId);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new RuntimeException("标记签到结束提醒失败", e);
+        }
+    }
+
     private CheckinSession read(ResultSet rs) throws SQLException {
         CheckinSession session = new CheckinSession();
         session.id = rs.getInt("session_id");
@@ -115,6 +147,7 @@ public class CheckinSessionDao {
         session.createBy = rs.getString("create_by");
         session.createTime = rs.getObject("create_time", LocalDateTime.class);
         session.closed = rs.getBoolean("closed");
+        session.endReminded = rs.getBoolean("end_reminded");
         return session;
     }
 }

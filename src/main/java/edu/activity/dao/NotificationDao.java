@@ -36,8 +36,23 @@ public class NotificationDao {
         }
     }
 
-    public List<Notification> listByUser(String userId) {
-        String sql = "SELECT * FROM notifications WHERE user_id = ? "
+    //老师后加的学生 如果活动开始提醒已经发过 就看这个学生有没有收到过
+    public boolean hasStartReminder(String userId, int activityId) {
+        String sql = "SELECT 1 FROM notifications WHERE user_id = ? AND activity_id = ? "
+                + "AND type = 'reminder' AND category = 'prepare' LIMIT 1";
+        try (Connection conn = Db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
+            ps.setInt(2, activityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询开始提醒失败", e);
+        }
+    }
+
+    public List<Notification> listByUser(String userId) {        String sql = "SELECT * FROM notifications WHERE user_id = ? "
                 + "ORDER BY created_time DESC, notification_id DESC";
         List<Notification> list = new ArrayList<>();
         try (Connection conn = Db.getConnection();
