@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS activities (
     end_time    DATETIME NOT NULL,
     capacity    INT NOT NULL,
     need_apply  TINYINT(1) NOT NULL DEFAULT 0,
+    start_reminded TINYINT(1) NOT NULL DEFAULT 0,
     description VARCHAR(500) NOT NULL DEFAULT '',
     create_by   VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -80,6 +81,7 @@ CREATE TABLE IF NOT EXISTS checkin_sessions (
     end_time    DATETIME NOT NULL,
     create_by   VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
     closed      TINYINT(1) NOT NULL DEFAULT 0,
+    end_reminded TINYINT(1) NOT NULL DEFAULT 0,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (session_id),
     KEY idx_sessions_activity (activity_id, end_time),
@@ -147,8 +149,12 @@ CALL add_column_if_missing('users', 'allow_pull',
     'allow_pull TINYINT(1) NOT NULL DEFAULT 0');
 CALL add_column_if_missing('activities', 'need_apply',
     'need_apply TINYINT(1) NOT NULL DEFAULT 0');
+CALL add_column_if_missing('activities', 'start_reminded',
+    'start_reminded TINYINT(1) NOT NULL DEFAULT 0');
 CALL add_column_if_missing('checkin_sessions', 'closed',
     'closed TINYINT(1) NOT NULL DEFAULT 0');
+CALL add_column_if_missing('checkin_sessions', 'end_reminded',
+    'end_reminded TINYINT(1) NOT NULL DEFAULT 0');
 
 CALL drop_constraint_if_exists('signups', 'chk_signups_status');
 CALL drop_constraint_if_exists('signups', 'chk_signups_checkin_type');

@@ -20,6 +20,8 @@
 - 活动详情显示活动ID 和 已经加入的参与人
 - 账户设置里可以改昵称 改密码 控制允不允许老师把自己拉进活动
 - 老师发布签到以后 打开的页面会在 5 秒内弹窗提示
+- 活动开始前30分钟 会提醒已经报名的学生 消息中心也有记录
+- 签到结束前5分钟 会提醒还没签到的学生 弹窗会打开签到页面
 - 老师通过申请 发布签到 把签到改成缺勤 拒绝申请 的时候 在线页面会 alert 提醒
 - 如果当时不在线 下次登录会按时间顺序把没弹过的 alert 补弹出来
 - 签到相关的 alert 会新开标签页并切到对应活动的签到位置
@@ -107,7 +109,7 @@ activity_system/
 │  │  ├─ TeacherStudentServlet.java    老师加人时查学生
 │  │  ├─ TeacherNotificationServlet.java 老师消息列表
 │  │  ├─ TeacherPendingNotificationServlet.java 老师领取没弹过的alert
-│  │  ├─ CheckinCloseListener.java     定时把过期签到标缺勤
+│  │  ├─ CheckinCloseListener.java     定时把过期签到标缺勤和发提醒
 │  │  ├─ AdminUserServlet.java         管理员账号管理
 │  │  ├─ AdminActivityServlet.java     管理员删除活动
 │  │  ├─ AdminSignupServlet.java       管理员强制改签到状态
@@ -157,6 +159,7 @@ start_time  datetime     活动开始 也是报名阶段和进行阶段的分界
 end_time    datetime     活动结束 之后是结束阶段
 capacity    int          人数上限
 need_apply  tinyint(1)   1 表示加入需要老师审核
+start_reminded tinyint(1) 活动开始提醒发过就是1
 description varchar(500) 简介
 create_by   varchar(32)  发布的老师
 create_time datetime
@@ -185,6 +188,7 @@ start_time  datetime 开始时间
 end_time    datetime 结束时间
 create_by   varchar(32) 发布的老师
 closed      tinyint(1) 过期缺勤处理过就是1
+end_reminded tinyint(1) 签到结束提醒发过就是1
 create_time datetime
 ```
 
@@ -195,7 +199,7 @@ notification_id int 自增主键
 user_id         varchar(32) 收消息的人 学生或者老师
 activity_id     int 活动id 活动删了会变成null
 activity_title  varchar(100) 活动名称快照
-type            varchar(20) applied joined approved rejected exited removed session checked attendance
+type            varchar(20) applied joined approved rejected exited removed session checked attendance reminder
 category        varchar(10) prepare 活动准备 checkin 活动签到
 title           varchar(100) 消息标题
 content         varchar(500) 消息内容
@@ -234,6 +238,11 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 - 老师端的消息中心显示谁申请 谁加入 谁退出 你通过了谁 你拒绝了谁 谁签到成功和当前签到人数
 - 学生和老师都用账户设置页面改昵称 密码 学生额外有 allow_pull 开关
 - 签到结束以后 没签到的人会被自动记成缺勤 给学生发 alert 给老师发签到结束汇总
+- 活动开始前30分钟 给已经报名的学生发开始提醒 alert 和消息 活动开始提醒发过以后 start_reminded 是 1
+- 签到结束前5分钟 给还没签到的学生发签到截止提醒 alert 并且打开签到页面 发过以后 end_reminded 是 1
+- 老师在报名阶段改了活动开始时间 开始提醒会重新算 等新时间到了30分钟再发一次
+- 活动开始提醒已经发过以后 老师再加人或者审核通过的学生 会单独补一条开始提醒 同一个活动不重复
+- 后台每10秒检查一次 先处理过期签到 再发两种提醒 提醒标记能防止重复发
 - 学生端和老师端每 5 秒请求一次自己角色的 pending 接口 服务端用事务 SELECT FOR UPDATE 把没弹过的 alert 领走 同一个 alert 只会被一个标签页拿到
 - 离线期间 alert 一直留在 notifications 里 delivered_time 是 null 下次登录以后哪个学生页面先轮询 就在哪个标签页弹
 - 多个 alert 按 created_time 和 notification_id 从早到晚返回 前端按这个顺序依次 alert
@@ -263,7 +272,7 @@ delivered_time  datetime 弹过的时间 null 就是还没弹
 | 层 | 类 | 干什么 |
 | --- | --- | --- |
 | controller | `TeacherActivityServlet` `AdminUserServlet` 等 | 判断登录和角色 取参数 调 service 返回 json |
-| service | `UserService` `ActivityService` `SignupService` `CheckinService` `CheckinCloseService` `MessageService` `AdminUserService` | 业务规则 抛 `ServiceException` |
+| service | `UserService` `ActivityService` `SignupService` `CheckinService` `CheckinCloseService` `ReminderService` `MessageService` `AdminUserService` | 业务规则 抛 `ServiceException` |
 | dao | `UserDao` `ActivityDao` `SignupDao` `CheckinSessionDao` `NotificationDao` | 只写 sql 和结果映射 |
 | model | `User` `Activity` `Signup` `CheckinSession` `Notification` | 普通实体类 字段 public |
 | util | `Db` `Json` `Sessions` `Params` `Times` | 连接 序列化 session 参数 时间 |
@@ -279,6 +288,8 @@ sql 只在 dao 里出现 controller 和 service 不直接碰数据库
 - `joined` `exited` `approved` `rejected` 报名和审核消息
 - `removedByTeacher` 老师移出学生 学生收到 alert
 - `sessionStarted` 发布签到 给没签到的人发 alert 带 openCheckin
+- `activityStartReminder` 活动开始前30分钟提醒已报名学生
+- `checkinEndReminder` 签到结束前5分钟提醒还没签到的学生 带 openCheckin
 - `checkedIn` 学生签到成功 给老师发当前签到人数
 - `attendanceChanged` 老师改签到状态 改成签到或者缺勤都给学生发 alert
 - `autoAbsent` `sessionEnded` 签到结束自动缺勤和老师汇总
@@ -520,6 +531,11 @@ set "CATALINA_BASE=C:\Users\Lenovo\Documents\study\java\web\activity_system\.tom
 | T65 | 在线收到不跳转页面的 alert | 这一批 alert 全部弹完以后当前页刷新 没弹的离线 alert 不会丢 |
 | T66 | 同一账号开两个标签页 老师通过申请 | 只有一个标签页弹 alert 两个标签页都刷新到最新状态 |
 | T67 | 8080 被占用时运行 run.bat | 提示 8080 被占用并退出 不会启动第二个 Tomcat |
+| T68 | 活动开始前30分钟 | 已报名学生收到开始提醒 alert 和消息 活动开始提醒标记变成1 |
+| T69 | 签到结束前5分钟 | 还没签到的学生收到签到截止 alert 已签到的人收不到 alert 带 openCheckin |
+| T70 | 提醒重复检查 | 等下一轮定时任务不会重复发 老师改活动开始时间后会重新提醒 |
+| T71 | 提醒弹窗 | 开始提醒只弹窗不跳页面 签到截止提醒会打开签到页面 |
+| T72 | 开始提醒发过以后老师再加人或者审核通过 | 新加入的学生补发一条开始提醒 同一个人不会重复 |
 
 页面没有做自动化点击测试 上面接口都用 PowerShell 的 Invoke-RestMethod 实际请求过
 前端 js 用 node --check 检查过语法 页面打开按提示操作就能走完流程
@@ -533,6 +549,9 @@ set "CATALINA_BASE=C:\Users\Lenovo\Documents\study\java\web\activity_system\.tom
 - init.sql 和 run.bat 每次启动只检查表结构 不会清空数据库 第二次启动会接着用上一次的数据
 - 学生默认 allow_pull 是关的 要自己在账户设置里打开老师才能直接拉人 自己报名和申请不受影响
 - 签到结束后后台每 10 秒检查一次过期签到 没签到的人自动记缺勤并给学生发 alert 给老师发汇总
+- 后台每 10 秒还会发两种提醒 活动开始前30分钟提醒已报名学生 签到结束前5分钟提醒还没签到的学生
+- 开始提醒发过以后 start_reminded 是 1 签到结束提醒发过以后 end_reminded 是 1 用这两个字段防止重复
+- 活动开始提醒发过以后再被老师加进来或者审核通过的学生会补发开始提醒 老师改了开始时间会重新提醒
 - 老师也有消息中心和 alert 申请加入的时候老师在线会弹 弹窗上可以直接打开名单审批 离线下次登录补弹
 - 收到不跳转其他页面的 alert 以后会等这一批弹窗全部弹完再刷新当前页 签到或者名单页的 alert 不刷新
 - 同一账号开多个标签页时只有抢到 Web Locks 的那个标签页轮询和弹 alert 弹完会通知所有标签页一起刷新

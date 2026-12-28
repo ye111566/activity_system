@@ -1,6 +1,7 @@
 package edu.activity.controller;
 
 import edu.activity.service.CheckinCloseService;
+import edu.activity.service.ReminderService;
 
 import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
@@ -24,6 +25,11 @@ public class CheckinCloseListener implements ServletContextListener {
                     new CheckinCloseService().closeExpired();
                 } catch (Exception e) {
                     event.getServletContext().log("处理过期签到失败", e);
+                }
+                try {
+                    new ReminderService().sendDueReminders();
+                } catch (Exception e) {
+                    event.getServletContext().log("发送活动提醒失败", e);
                 }
             }
         }, 0, 10, TimeUnit.SECONDS);

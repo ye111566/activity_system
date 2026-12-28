@@ -81,6 +81,26 @@ public class MessageService {
         }
     }
 
+    public void activityStartReminder(Activity activity, List<String> userIds) {
+        String startText = activity.startTime.format(DateTimeFormatter.ofPattern("MM-dd HH:mm"));
+        String content = "活动「" + activity.title + "」将在 " + startText + " 开始，地点 "
+                + activity.location + "，记得按时参加";
+        for (String userId : userIds) {
+            send(userId, "reminder", "prepare", "活动即将开始", content,
+                    activity, true, false);
+        }
+    }
+
+    public void checkinEndReminder(Activity activity, CheckinSession session, List<String> userIds) {
+        String endText = session.endTime.format(DateTimeFormatter.ofPattern("MM-dd HH:mm"));
+        String content = "活动「" + activity.title + "」的签到将在 " + endText
+                + " 结束，你还没有签到，请尽快签到，口令 " + session.code;
+        for (String userId : userIds) {
+            send(userId, "reminder", "checkin", "签到即将截止", content,
+                    activity, true, true);
+        }
+    }
+
     public void checkedIn(Activity activity, User student, int present) {
         send(student.userId, "checked", "checkin", "签到成功",
                 "你在活动「" + activity.title + "」签到成功", activity, false, false);
